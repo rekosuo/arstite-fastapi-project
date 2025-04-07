@@ -1,0 +1,196 @@
+import os
+import uuid
+from datetime import datetime
+from typing import Any
+
+import magic
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from PIL import Image as PILImage
+from sqlmodel import func, select
+
+from app.api.deps import CurrentUser, SessionDep
+from app.models import (
+    Message,
+    Tag,
+    Work,
+    WorkCreate,
+    WorkPublic,
+    WorksPublic,
+    WorkUpdate,
+)
+
+router = APIRouter(prefix="/works", tags=["works"])
+UPLOAD_DIR = "uploads"
+os.makedirs(UPLOAD_DIR, exist_ok=True)
+
+MAX_FILE_SIZE_MB = 25
+ALLOWED_MIME_TYPES = {"image/jpeg", "image/png", "image/webp"}
+
+
+@router.get("/", response_model=WorksPublic)
+def read_works(
+    session: SessionDep, current_user: CurrentUser, skip: int = 0, limit: int = 100
+) -> Any:
+    """
+    Retrieve works.
+    """
+
+    if current_user.is_superuser:
+        count_statement = select(func.count()).select_from(Work)
+        count = session.exec(count_statement).one()
+        statement = select(Work).offset(skip).limit(limit)
+        works = session.exec(statement).all()
+    else:
+        count_statement = (
+            select(func.count())
+            .select_from(Work)
+            .where(Work.owner_id == current_user.id)
+        )
+        count = session.exec(count_statement).one()
+        statement = (
+            select(Work)
+            .where(Work.owner_id == current_user.id)
+            .offset(skip)
+            .limit(limit)
+        )
+        works = session.exec(statement).all()
+
+    return WorksPublic(data=works, count=count)
+
+
+@router.get("/{id}", response_model=WorkPublic)
+def read_work(session: SessionDep, current_user: CurrentUser, id: uuid.UUID) -> Any:
+    """
+    Get work by ID.
+    """
+    work = session.get(Work, id)
+    if not work:
+        raise HTTPException(status_code=404, detail="Work not found")
+    if not current_user.is_superuser and (work.owner_id != current_user.id):
+        raise HTTPException(status_code=400, detail="Not enough permissions")
+    return work
+
+
+@router.post("/", response_model=WorkPublic)
+def create_work(
+    *, session: SessionDep, current_user: CurrentUser, work_in: WorkCreate
+) -> Any:
+    """
+    Create new work.
+    """
+    work = Work.model_validate(work_in, update={"owner_id": current_user.id})
+    session.add(work)
+    session.commit()
+    session.refresh(work)
+    return work
+
+
+@router.post("/upload", response_model=WorkPublic)
+async def upload_work(
+    *,
+    session: SessionDep,
+    current_user: CurrentUser,
+    work_in: WorkCreate = Depends(),  # Uses form data
+    file: UploadFile = File(...),
+):
+    """
+    Upload new work with image
+    """
+    # Validate MIME type
+    contents = await file.read()
+    mime = magic.from_buffer(contents, mime=True)
+
+    if mime not in ALLOWED_MIME_TYPES:
+        raise HTTPException(status_code=400, detail="Invalid image type.")
+
+    # Check size
+    size_mb = len(contents) / (1024 * 1024)
+    if size_mb > MAX_FILE_SIZE_MB:
+        raise HTTPException(status_code=400, detail="File too large.")
+
+    # Generate filename
+    ext = os.path.splitext(file.filename)[-1].lower()
+    filename = f"{uuid.uuid4().hex}{ext}"
+    file_path = os.path.join(UPLOAD_DIR, filename)
+
+    # Save original file
+    with open(file_path, "wb") as f:
+        f.write(contents)
+
+    # Get image dimensions (width, height)
+    try:
+        image_pil = PILImage.open(file_path)
+        width, height = image_pil.size
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid image content")
+
+    # Optionally convert to JPEG XL (for internal use only)
+    # jxl_filename = f"{uuid.uuid4().hex}.jxl"
+    # jxl_path = os.path.join(UPLOAD_DIR, jxl_filename)
+    # try:
+    #     image_pil.save(jxl_path, "JPEGXL")
+    # except Exception:
+    #     pass  # Optional: log the failure, but don't crash
+
+    # Fetch tags by ID
+    tags = list[Tag] = []
+    if work_in.tag_ids:
+        tags = session.exec(select(Tag).where(Tag.id.in_(work_in.tag_ids))).all()
+
+    # Create Work entry
+    work = Work(
+        url=f"/{UPLOAD_DIR}/{filename}",
+        owner_id=current_user.id,
+        tags=tags,
+        # Optional extras:
+        # original_filename=file.filename,
+        # mime_type=mime,
+        # width=width,
+        # height=height,
+        uploaded_at=datetime.now,
+    )
+    session.add(work)
+    session.commit()
+    session.refresh(work)
+    return work
+
+
+@router.put("/{id}", response_model=WorkPublic)
+def update_work(
+    *,
+    session: SessionDep,
+    current_user: CurrentUser,
+    id: uuid.UUID,
+    work_in: WorkUpdate,
+) -> Any:
+    """
+    Update an work.
+    """
+    work = session.get(Work, id)
+    if not work:
+        raise HTTPException(status_code=404, detail="Work not found")
+    if not current_user.is_superuser and (work.owner_id != current_user.id):
+        raise HTTPException(status_code=400, detail="Not enough permissions")
+    update_dict = work_in.model_dump(exclude_unset=True)
+    work.sqlmodel_update(update_dict)
+    session.add(work)
+    session.commit()
+    session.refresh(work)
+    return work
+
+
+@router.delete("/{id}")
+def delete_work(
+    session: SessionDep, current_user: CurrentUser, id: uuid.UUID
+) -> Message:
+    """
+    Delete an work.
+    """
+    work = session.get(Work, id)
+    if not work:
+        raise HTTPException(status_code=404, detail="Work not found")
+    if not current_user.is_superuser and (work.owner_id != current_user.id):
+        raise HTTPException(status_code=400, detail="Not enough permissions")
+    session.delete(work)
+    session.commit()
+    return Message(message="Work deleted successfully")

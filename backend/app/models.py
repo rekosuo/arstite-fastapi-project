@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime
 
 from pydantic import EmailStr
 from sqlmodel import Field, Relationship, SQLModel
@@ -8,8 +9,9 @@ from sqlmodel import Field, Relationship, SQLModel
 class UserBase(SQLModel):
     email: EmailStr = Field(unique=True, index=True, max_length=255)
     is_active: bool = True
+    is_approved: bool = False
     is_superuser: bool = False
-    full_name: str | None = Field(default=None, max_length=255)
+    username: str = Field(default=None, max_length=20)
 
 
 # Properties to receive via API on creation
@@ -20,7 +22,7 @@ class UserCreate(UserBase):
 class UserRegister(SQLModel):
     email: EmailStr = Field(max_length=255)
     password: str = Field(min_length=8, max_length=40)
-    full_name: str | None = Field(default=None, max_length=255)
+    username: str | None = Field(default=None, max_length=20)
 
 
 # Properties to receive via API on update, all are optional
@@ -30,7 +32,7 @@ class UserUpdate(UserBase):
 
 
 class UserUpdateMe(SQLModel):
-    full_name: str | None = Field(default=None, max_length=255)
+    username: str | None = Field(default=None, max_length=20)
     email: EmailStr | None = Field(default=None, max_length=255)
 
 
@@ -43,7 +45,7 @@ class UpdatePassword(SQLModel):
 class User(UserBase, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     hashed_password: str
-    items: list["Item"] = Relationship(back_populates="owner", cascade_delete=True)
+    works: list["Work"] = Relationship(back_populates="owner", cascade_delete=True)
 
 
 # Properties to return via API, id is always required
@@ -56,40 +58,79 @@ class UsersPublic(SQLModel):
     count: int
 
 
+class WorkTagLink(SQLModel, table=True):
+    work_id: uuid.UUID | None = Field(
+        default=None, foreign_key="work.id", primary_key=True, ondelete="CASCADE"
+    )
+    tag_id: uuid.UUID | None = Field(
+        default=None, foreign_key="tag.id", primary_key=True, ondelete="CASCADE"
+    )
+
+
 # Shared properties
-class ItemBase(SQLModel):
-    title: str = Field(min_length=1, max_length=255)
+class WorkBase(SQLModel):
+    title: str = Field(min_length=1, max_length=40)
     description: str | None = Field(default=None, max_length=255)
 
 
 # Properties to receive on item creation
-class ItemCreate(ItemBase):
-    pass
+# class WorkCreate(WorkBase):
+#     pass
 
 
 # Properties to receive on item update
-class ItemUpdate(ItemBase):
-    title: str | None = Field(default=None, min_length=1, max_length=255)  # type: ignore
+class WorkUpdate(SQLModel):
+    title: str | None = Field(default=None, min_length=1, max_length=40)  # type: ignore
+    description: str | None = Field(default=None, max_length=255)
+    tag_ids: list[uuid.UUID] | None = Field(default=None)
 
 
 # Database model, database table inferred from class name
-class Item(ItemBase, table=True):
+class Work(WorkBase, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    url: str
     owner_id: uuid.UUID = Field(
         foreign_key="user.id", nullable=False, ondelete="CASCADE"
     )
-    owner: User | None = Relationship(back_populates="items")
+    owner: User | None = Relationship(back_populates="works")
+    tags: list["Tag"] = Relationship(back_populates="works", link_model=WorkTagLink)
+    uploaded_at: datetime = Field(default_factory=datetime.now)
 
 
 # Properties to return via API, id is always required
-class ItemPublic(ItemBase):
+class WorkPublic(WorkBase):
     id: uuid.UUID
     owner_id: uuid.UUID
+    url: str
+    tags: list["TagPublic"] = []
 
 
-class ItemsPublic(SQLModel):
-    data: list[ItemPublic]
+class WorksPublic(SQLModel):
+    data: list[WorkPublic]
     count: int
+
+
+class WorkCreate(WorkBase):
+    tag_ids: list[uuid.UUID] | None = []
+
+
+class Tag(SQLModel, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    name: str
+    works: list["Work"] = Relationship(back_populates="tags", link_model=WorkTagLink)
+
+
+class TagPublic(SQLModel):
+    id: uuid.UUID
+    name: str
+
+
+class TagCreate(SQLModel):
+    name: str
+
+
+class TagUpdate(SQLModel):
+    name: str
 
 
 # Generic message
