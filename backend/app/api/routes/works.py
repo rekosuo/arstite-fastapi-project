@@ -11,6 +11,7 @@ from sqlmodel import func, select
 from app.api.deps import CurrentUser, SessionDep
 from app.models import (
     Message,
+    PaginatedResponse,
     Tag,
     Work,
     WorkCreate,
@@ -27,35 +28,71 @@ MAX_FILE_SIZE_MB = 25
 ALLOWED_MIME_TYPES = {"image/jpeg", "image/png", "image/webp"}
 
 
-@router.get("/", response_model=WorksPublic)
+# @router.get("/", response_model=WorksPublic)
+# def read_works(
+#     session: SessionDep, current_user: CurrentUser, skip: int = 0, limit: int = 100
+# ) -> Any:
+#     """
+#     Retrieve works.
+#     """
+
+#     if current_user.is_approved or current_user.is_superuser:
+#         count_statement = select(func.count()).select_from(Work)
+#         count = session.exec(count_statement).one()
+#         statement = select(Work).offset(skip).limit(limit)
+#         works = session.exec(statement).all()
+#     else:
+#         count_statement = (
+#             select(func.count())
+#             .select_from(Work)
+#             .where(Work.owner_id == current_user.id)
+#         )
+#         count = session.exec(count_statement).one()
+#         statement = (
+#             select(Work)
+#             .where(Work.owner_id == current_user.id)
+#             .offset(skip)
+#             .limit(limit)
+#         )
+#         works = session.exec(statement).all()
+
+#     return WorksPublic(data=works, count=count)
+
+
+@router.get("/", response_model=PaginatedResponse[WorkPublic])
 def read_works(
-    session: SessionDep, current_user: CurrentUser, skip: int = 0, limit: int = 100
+    session: SessionDep,
+    current_user: CurrentUser,
+    page: int = 1,
+    page_size: int = 20,
 ) -> Any:
     """
-    Retrieve works.
+    Retrieve a paginated list of works.
+    Returns the newest works first (ordered by uploaded_at descending).
     """
+    offset = (page - 1) * page_size
 
-    if current_user.is_superuser:
+    # Count the total number of works
+
+    if current_user.is_superuser or current_user.is_approved:
         count_statement = select(func.count()).select_from(Work)
-        count = session.exec(count_statement).one()
-        statement = select(Work).offset(skip).limit(limit)
-        works = session.exec(statement).all()
-    else:
-        count_statement = (
-            select(func.count())
-            .select_from(Work)
-            .where(Work.owner_id == current_user.id)
-        )
-        count = session.exec(count_statement).one()
+        total = session.exec(count_statement).one()
         statement = (
             select(Work)
-            .where(Work.owner_id == current_user.id)
-            .offset(skip)
-            .limit(limit)
+            .order_by(Work.uploaded_at.desc())
+            .offset(offset)
+            .limit(page_size)
         )
         works = session.exec(statement).all()
+    else:
+        raise HTTPException(status_code=400, detail="Not enough permissions")
 
-    return WorksPublic(data=works, count=count)
+    if not works and page != 1:
+        raise HTTPException(status_code=404, detail="Page not found")
+
+    return PaginatedResponse[WorkPublic](
+        total=total, page=page, page_size=page_size, items=works
+    )
 
 
 @router.get("/{id}", response_model=WorkPublic)

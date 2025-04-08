@@ -1,8 +1,16 @@
 import uuid
 from datetime import datetime
 
-from pydantic import EmailStr
+from pydantic import BaseModel, EmailStr
 from sqlmodel import Field, Relationship, SQLModel
+
+
+# Wrapper for paginated results
+class PaginatedResponse[DataT](BaseModel):
+    total: int
+    page: int
+    page_size: int
+    items: list[DataT]
 
 
 # Shared properties
