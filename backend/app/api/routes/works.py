@@ -170,12 +170,16 @@ async def upload_work(
     #     pass  # Optional: log the failure, but don't crash
 
     # Fetch tags by ID
-    tags = list[Tag] = []
+    tags: list[Tag] = []
     if work_in.tag_ids:
         tags = session.exec(select(Tag).where(Tag.id.in_(work_in.tag_ids))).all()
 
+    print(tags)
+
     # Create Work entry
     work = Work(
+        title=work_in.title,
+        description=work_in.description,
         url=f"/{UPLOAD_DIR}/{filename}",
         owner_id=current_user.id,
         tags=tags,
@@ -184,7 +188,6 @@ async def upload_work(
         # mime_type=mime,
         # width=width,
         # height=height,
-        uploaded_at=datetime.now,
     )
     session.add(work)
     session.commit()

@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime
 
 from pydantic import BaseModel, EmailStr
 from sqlmodel import Field, Relationship, SQLModel
@@ -81,11 +81,6 @@ class WorkBase(SQLModel):
     description: str | None = Field(default=None, max_length=255)
 
 
-# Properties to receive on item creation
-# class WorkCreate(WorkBase):
-#     pass
-
-
 # Properties to receive on item update
 class WorkUpdate(SQLModel):
     title: str | None = Field(default=None, min_length=1, max_length=40)  # type: ignore
@@ -102,7 +97,7 @@ class Work(WorkBase, table=True):
     )
     owner: User | None = Relationship(back_populates="works")
     tags: list["Tag"] = Relationship(back_populates="works", link_model=WorkTagLink)
-    uploaded_at: datetime = Field(default_factory=datetime.now)
+    uploaded_at: datetime = Field(default=datetime.now(tz=UTC), nullable=False)
 
 
 # Properties to return via API, id is always required
