@@ -108,20 +108,6 @@ def read_work(session: SessionDep, current_user: CurrentUser, id: uuid.UUID) -> 
     return work
 
 
-@router.post("/", response_model=WorkPublic)
-def create_work(
-    *, session: SessionDep, current_user: CurrentUser, work_in: WorkCreate
-) -> Any:
-    """
-    Create new work.
-    """
-    work = Work.model_validate(work_in, update={"owner_id": current_user.id})
-    session.add(work)
-    session.commit()
-    session.refresh(work)
-    return work
-
-
 @router.post("/upload", response_model=WorkPublic)
 async def upload_work(
     *,
