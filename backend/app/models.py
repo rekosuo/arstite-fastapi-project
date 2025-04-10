@@ -108,11 +108,6 @@ class WorkPublic(WorkBase):
     tags: list["TagPublic"] = []
 
 
-class WorksPublic(SQLModel):
-    data: list[WorkPublic]
-    count: int
-
-
 class WorkCreate(WorkBase):
     tag_ids: list[uuid.UUID] | None = []
 

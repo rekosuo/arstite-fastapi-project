@@ -1,6 +1,5 @@
 import os
 import uuid
-from datetime import datetime
 from typing import Any
 
 import magic
@@ -16,7 +15,6 @@ from app.models import (
     Work,
     WorkCreate,
     WorkPublic,
-    WorksPublic,
     WorkUpdate,
 )
 
@@ -26,7 +24,6 @@ os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 MAX_FILE_SIZE_MB = 25
 ALLOWED_MIME_TYPES = {"image/jpeg", "image/png", "image/webp"}
-
 
 
 @router.get("/", response_model=PaginatedResponse[WorkPublic])
@@ -63,6 +60,7 @@ def read_works(
     return PaginatedResponse[WorkPublic](
         total=total, page=page, page_size=page_size, items=works
     )
+
 
 @router.get("/me/", response_model=PaginatedResponse[WorkPublic])
 def read_works_me(
