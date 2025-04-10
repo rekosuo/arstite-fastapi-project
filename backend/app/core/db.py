@@ -40,7 +40,7 @@ def init_db(session: Session) -> None:
     if not user:
         user_in = UserCreate(
             email="user@example.com",
-            password="user",
+            password="userexample",
             is_approved=True,
             is_superuser=False,
             username="user",
@@ -61,23 +61,23 @@ def init_db(session: Session) -> None:
         user = crud.create_user(session=session, user_create=user_in)
 
 
-"""         UPLOAD_DIR = "uploads"
-        user = session.exec(
-            select(User).where(User.email == settings.FIRST_SUPERUSER)
-        ).first()
-        work = session.exec(select(Work).where(Work.title == "testwork-1")).first()
-
-        print("Creating works")
-        if not work:
-            for i in range(0, 30):
-                print(f"Creating work {i}")
-                work_in = WorkCreate(
-                    title=f"testwork-{i}",
-                    description=f"desc-testwork-{i}",
-                    url=f"/{UPLOAD_DIR}/{i}",
-                )
-                work = Work.model_validate(work_in, update={"owner_id": user.id})
-                session.add(work)
-                session.commit()
-                session.refresh(work)
-                return work """
+#        UPLOAD_DIR = "uploads"
+#        user = session.exec(
+#            select(User).where(User.email == settings.FIRST_SUPERUSER)
+#        ).first()
+#        work = session.exec(select(Work).where(Work.title == "testwork-1")).first()
+#
+#        print("Creating works")
+#        if not work:
+#            for i in range(0, 30):
+#                print(f"Creating work {i}")
+#                work_in = WorkCreate(
+#                    title=f"testwork-{i}",
+#                    description=f"desc-testwork-{i}",
+#                    url=f"/{UPLOAD_DIR}/{i}",
+#                )
+#                work = Work.model_validate(work_in, update={"owner_id": user.id})
+#                session.add(work)
+#                session.commit()
+#                session.refresh(work)
+#                return work
