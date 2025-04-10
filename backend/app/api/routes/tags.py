@@ -22,11 +22,11 @@ def create_tag(*, session: SessionDep, current_user: CurrentUser, tag_in: TagCre
 def update_tag(
     *, session: SessionDep, current_user: CurrentUser, id: int, tag_in: TagUpdate
 ):
+    if not current_user.is_superuser:
+        raise HTTPException(status_code=403, detail="Only admins can edit tags")
     tag = session.get(Tag, id)
     if not tag:
         raise HTTPException(status_code=404, detail="Tag not found")
-    if not current_user.is_superuser:
-        raise HTTPException(status_code=403, detail="Not enough permissions")
     tag.sqlmodel_update(tag_in.model_dump(exclude_unset=True))
     session.add(tag)
     session.commit()
@@ -36,11 +36,11 @@ def update_tag(
 
 @router.delete("/{id}")
 def delete_tag(*, session: SessionDep, current_user: CurrentUser, id: int):
+    if not current_user.is_superuser:
+        raise HTTPException(status_code=403, detail="Only admins can delete tags")
     tag = session.get(Tag, id)
     if not tag:
         raise HTTPException(status_code=404, detail="Tag not found")
-    if not current_user.is_superuser:
-        raise HTTPException(status_code=403, detail="Not enough permissions")
     session.delete(tag)
     session.commit()
     return Message(message="Tag deleted successfully")

@@ -28,36 +28,6 @@ MAX_FILE_SIZE_MB = 25
 ALLOWED_MIME_TYPES = {"image/jpeg", "image/png", "image/webp"}
 
 
-# @router.get("/", response_model=WorksPublic)
-# def read_works(
-#     session: SessionDep, current_user: CurrentUser, skip: int = 0, limit: int = 100
-# ) -> Any:
-#     """
-#     Retrieve works.
-#     """
-
-#     if current_user.is_approved or current_user.is_superuser:
-#         count_statement = select(func.count()).select_from(Work)
-#         count = session.exec(count_statement).one()
-#         statement = select(Work).offset(skip).limit(limit)
-#         works = session.exec(statement).all()
-#     else:
-#         count_statement = (
-#             select(func.count())
-#             .select_from(Work)
-#             .where(Work.owner_id == current_user.id)
-#         )
-#         count = session.exec(count_statement).one()
-#         statement = (
-#             select(Work)
-#             .where(Work.owner_id == current_user.id)
-#             .offset(skip)
-#             .limit(limit)
-#         )
-#         works = session.exec(statement).all()
-
-#     return WorksPublic(data=works, count=count)
-
 
 @router.get("/", response_model=PaginatedResponse[WorkPublic])
 def read_works(
@@ -79,6 +49,80 @@ def read_works(
         total = session.exec(count_statement).one()
         statement = (
             select(Work)
+            .order_by(Work.uploaded_at.desc())
+            .offset(offset)
+            .limit(page_size)
+        )
+        works = session.exec(statement).all()
+    else:
+        raise HTTPException(status_code=400, detail="Not enough permissions")
+
+    if not works and page != 1:
+        raise HTTPException(status_code=404, detail="Page not found")
+
+    return PaginatedResponse[WorkPublic](
+        total=total, page=page, page_size=page_size, items=works
+    )
+
+@router.get("/me/", response_model=PaginatedResponse[WorkPublic])
+def read_works_me(
+    session: SessionDep,
+    current_user: CurrentUser,
+    page: int = 1,
+    page_size: int = 20,
+) -> Any:
+    """
+    Retrieve a paginated list of works belonging to the current user.
+    Returns the newest works first (ordered by uploaded_at descending).
+    """
+    offset = (page - 1) * page_size
+
+    # Count the total number of works
+
+    if current_user.is_superuser or current_user.is_approved:
+        count_statement = select(func.count()).select_from(Work)
+        total = session.exec(count_statement).one()
+        statement = (
+            select(Work)
+            .where(Work.owner_id == current_user.id)
+            .order_by(Work.uploaded_at.desc())
+            .offset(offset)
+            .limit(page_size)
+        )
+        works = session.exec(statement).all()
+    else:
+        raise HTTPException(status_code=400, detail="Not enough permissions")
+
+    if not works and page != 1:
+        raise HTTPException(status_code=404, detail="Page not found")
+
+    return PaginatedResponse[WorkPublic](
+        total=total, page=page, page_size=page_size, items=works
+    )
+
+
+@router.get("/user/{owner_id}", response_model=PaginatedResponse[WorkPublic])
+def read_works_user(
+    session: SessionDep,
+    current_user: CurrentUser,
+    owner_id: uuid.UUID,
+    page: int = 1,
+    page_size: int = 20,
+) -> Any:
+    """
+    Retrieve a paginated list of works belonging to a user.
+    Returns the newest works first (ordered by uploaded_at descending).
+    """
+    offset = (page - 1) * page_size
+
+    # Count the total number of works
+
+    if current_user.is_superuser or current_user.is_approved:
+        count_statement = select(func.count()).select_from(Work)
+        total = session.exec(count_statement).one()
+        statement = (
+            select(Work)
+            .where(Work.owner_id == owner_id)
             .order_by(Work.uploaded_at.desc())
             .offset(offset)
             .limit(page_size)
@@ -119,66 +163,70 @@ async def upload_work(
     """
     Upload new work with image
     """
-    # Validate MIME type
-    contents = await file.read()
-    mime = magic.from_buffer(contents, mime=True)
 
-    if mime not in ALLOWED_MIME_TYPES:
-        raise HTTPException(status_code=400, detail="Invalid image type.")
+    if current_user.is_superuser or current_user.is_approved:
+        # Validate MIME type
+        contents = await file.read()
+        mime = magic.from_buffer(contents, mime=True)
 
-    # Check size
-    size_mb = len(contents) / (1024 * 1024)
-    if size_mb > MAX_FILE_SIZE_MB:
-        raise HTTPException(status_code=400, detail="File too large.")
+        if mime not in ALLOWED_MIME_TYPES:
+            raise HTTPException(status_code=400, detail="Invalid image type.")
 
-    # Generate filename
-    ext = os.path.splitext(file.filename)[-1].lower()
-    filename = f"{uuid.uuid4().hex}{ext}"
-    file_path = os.path.join(UPLOAD_DIR, filename)
+        # Check size
+        size_mb = len(contents) / (1024 * 1024)
+        if size_mb > MAX_FILE_SIZE_MB:
+            raise HTTPException(status_code=400, detail="File too large.")
 
-    # Save original file
-    with open(file_path, "wb") as f:
-        f.write(contents)
+        # Generate filename
+        ext = os.path.splitext(file.filename)[-1].lower()
+        filename = f"{uuid.uuid4().hex}{ext}"
+        file_path = os.path.join(UPLOAD_DIR, filename)
 
-    # Get image dimensions (width, height)
-    try:
-        image_pil = PILImage.open(file_path)
-        width, height = image_pil.size
-    except Exception:
-        raise HTTPException(status_code=400, detail="Invalid image content")
+        # Save original file
+        with open(file_path, "wb") as f:
+            f.write(contents)
 
-    # Optionally convert to JPEG XL (for internal use only)
-    # jxl_filename = f"{uuid.uuid4().hex}.jxl"
-    # jxl_path = os.path.join(UPLOAD_DIR, jxl_filename)
-    # try:
-    #     image_pil.save(jxl_path, "JPEGXL")
-    # except Exception:
-    #     pass  # Optional: log the failure, but don't crash
+        # Get image dimensions (width, height)
+        try:
+            image_pil = PILImage.open(file_path)
+            width, height = image_pil.size
+        except Exception:
+            raise HTTPException(status_code=400, detail="Invalid image content")
 
-    # Fetch tags by ID
-    tags: list[Tag] = []
-    if work_in.tag_ids:
-        tags = session.exec(select(Tag).where(Tag.id.in_(work_in.tag_ids))).all()
+        # Optionally convert to JPEG XL (for internal use only)
+        # jxl_filename = f"{uuid.uuid4().hex}.jxl"
+        # jxl_path = os.path.join(UPLOAD_DIR, jxl_filename)
+        # try:
+        #     image_pil.save(jxl_path, "JPEGXL")
+        # except Exception:
+        #     pass  # Optional: log the failure, but don't crash
 
-    print(tags)
+        # Fetch tags by ID
+        tags: list[Tag] = []
+        if work_in.tag_ids:
+            tags = session.exec(select(Tag).where(Tag.id.in_(work_in.tag_ids))).all()
 
-    # Create Work entry
-    work = Work(
-        title=work_in.title,
-        description=work_in.description,
-        url=f"/{UPLOAD_DIR}/{filename}",
-        owner_id=current_user.id,
-        tags=tags,
-        # Optional extras:
-        # original_filename=file.filename,
-        # mime_type=mime,
-        # width=width,
-        # height=height,
-    )
-    session.add(work)
-    session.commit()
-    session.refresh(work)
-    return work
+        print(tags)
+
+        # Create Work entry
+        work = Work(
+            title=work_in.title,
+            description=work_in.description,
+            url=f"/{UPLOAD_DIR}/{filename}",
+            owner_id=current_user.id,
+            tags=tags,
+            # Optional extras:
+            # original_filename=file.filename,
+            # mime_type=mime,
+            # width=width,
+            # height=height,
+        )
+        session.add(work)
+        session.commit()
+        session.refresh(work)
+        return work
+    else:
+        raise HTTPException(status_code=400, detail="Not enough permissions")
 
 
 @router.put("/{id}", response_model=WorkPublic)
@@ -190,7 +238,7 @@ def update_work(
     work_in: WorkUpdate,
 ) -> Any:
     """
-    Update an work.
+    Update a work.
     """
     work = session.get(Work, id)
     if not work:
@@ -210,7 +258,7 @@ def delete_work(
     session: SessionDep, current_user: CurrentUser, id: uuid.UUID
 ) -> Message:
     """
-    Delete an work.
+    Delete a work.
     """
     work = session.get(Work, id)
     if not work:
