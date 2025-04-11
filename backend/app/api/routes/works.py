@@ -79,7 +79,7 @@ def read_works_me(
 
     if current_user.is_superuser or current_user.is_approved:
         count_statement = select(func.count()).select_from(Work)
-        total = session.exec(count_statement).one()
+        count = session.exec(count_statement).one()
         statement = (
             select(Work)
             .where(Work.owner_id == current_user.id)
@@ -95,7 +95,7 @@ def read_works_me(
         raise HTTPException(status_code=404, detail="Page not found")
 
     return PaginatedResponse[WorkPublic](
-        total=total, page=page, page_size=page_size, items=works
+        total=count, page=page, page_size=page_size, items=works
     )
 
 

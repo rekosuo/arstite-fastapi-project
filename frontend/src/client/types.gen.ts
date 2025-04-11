@@ -9,30 +9,13 @@ export type Body_login_login_access_token = {
   client_secret?: string | null
 }
 
+export type Body_works_upload_work = {
+  file: Blob | File
+  tag_ids?: Array<string> | null
+}
+
 export type HTTPValidationError = {
   detail?: Array<ValidationError>
-}
-
-export type ItemCreate = {
-  title: string
-  description?: string | null
-}
-
-export type ItemPublic = {
-  title: string
-  description?: string | null
-  id: string
-  owner_id: string
-}
-
-export type ItemsPublic = {
-  data: Array<ItemPublic>
-  count: number
-}
-
-export type ItemUpdate = {
-  title?: string | null
-  description?: string | null
 }
 
 export type Message = {
@@ -42,6 +25,45 @@ export type Message = {
 export type NewPassword = {
   token: string
   new_password: string
+}
+
+export type PaginatedResponse_UserPublic_ = {
+  total: number
+  page: number
+  page_size: number
+  items: Array<UserPublic>
+}
+
+export type PaginatedResponse_WorkPublic_ = {
+  total: number
+  page: number
+  page_size: number
+  items: Array<WorkPublic>
+}
+
+export type PrivateUserCreate = {
+  email: string
+  password: string
+  full_name: string
+  is_verified?: boolean
+}
+
+export type Tag = {
+  id?: string
+  name: string
+}
+
+export type TagCreate = {
+  name: string
+}
+
+export type TagPublic = {
+  id: string
+  name: string
+}
+
+export type TagUpdate = {
+  name: string
 }
 
 export type Token = {
@@ -57,40 +79,38 @@ export type UpdatePassword = {
 export type UserCreate = {
   email: string
   is_active?: boolean
+  is_approved?: boolean
   is_superuser?: boolean
-  full_name?: string | null
+  username?: string
   password: string
 }
 
 export type UserPublic = {
   email: string
   is_active?: boolean
+  is_approved?: boolean
   is_superuser?: boolean
-  full_name?: string | null
+  username?: string
   id: string
 }
 
 export type UserRegister = {
   email: string
   password: string
-  full_name?: string | null
-}
-
-export type UsersPublic = {
-  data: Array<UserPublic>
-  count: number
+  username?: string | null
 }
 
 export type UserUpdate = {
   email?: string | null
   is_active?: boolean
+  is_approved?: boolean
   is_superuser?: boolean
-  full_name?: string | null
+  username?: string
   password?: string | null
 }
 
 export type UserUpdateMe = {
-  full_name?: string | null
+  username?: string | null
   email?: string | null
 }
 
@@ -100,37 +120,20 @@ export type ValidationError = {
   type: string
 }
 
-export type ItemsReadItemsData = {
-  limit?: number
-  skip?: number
-}
-
-export type ItemsReadItemsResponse = ItemsPublic
-
-export type ItemsCreateItemData = {
-  requestBody: ItemCreate
-}
-
-export type ItemsCreateItemResponse = ItemPublic
-
-export type ItemsReadItemData = {
+export type WorkPublic = {
+  title: string
+  description?: string | null
   id: string
+  owner_id: string
+  url: string
+  tags?: Array<TagPublic>
 }
 
-export type ItemsReadItemResponse = ItemPublic
-
-export type ItemsUpdateItemData = {
-  id: string
-  requestBody: ItemUpdate
+export type WorkUpdate = {
+  title?: string | null
+  description?: string | null
+  tag_ids?: Array<string> | null
 }
-
-export type ItemsUpdateItemResponse = ItemPublic
-
-export type ItemsDeleteItemData = {
-  id: string
-}
-
-export type ItemsDeleteItemResponse = Message
 
 export type LoginLoginAccessTokenData = {
   formData: Body_login_login_access_token
@@ -158,12 +161,37 @@ export type LoginRecoverPasswordHtmlContentData = {
 
 export type LoginRecoverPasswordHtmlContentResponse = string
 
-export type UsersReadUsersData = {
-  limit?: number
-  skip?: number
+export type PrivateCreateUserData = {
+  requestBody: PrivateUserCreate
 }
 
-export type UsersReadUsersResponse = UsersPublic
+export type PrivateCreateUserResponse = UserPublic
+
+export type TagsCreateTagData = {
+  requestBody: TagCreate
+}
+
+export type TagsCreateTagResponse = Tag
+
+export type TagsUpdateTagData = {
+  id: number
+  requestBody: TagUpdate
+}
+
+export type TagsUpdateTagResponse = Tag
+
+export type TagsDeleteTagData = {
+  id: number
+}
+
+export type TagsDeleteTagResponse = unknown
+
+export type UsersReadUsersData = {
+  page?: number
+  pageSize?: number
+}
+
+export type UsersReadUsersResponse = PaginatedResponse_UserPublic_
 
 export type UsersCreateUserData = {
   requestBody: UserCreate
@@ -219,3 +247,52 @@ export type UtilsTestEmailData = {
 export type UtilsTestEmailResponse = Message
 
 export type UtilsHealthCheckResponse = boolean
+
+export type WorksReadWorksData = {
+  page?: number
+  pageSize?: number
+}
+
+export type WorksReadWorksResponse = PaginatedResponse_WorkPublic_
+
+export type WorksReadWorksMeData = {
+  page?: number
+  pageSize?: number
+}
+
+export type WorksReadWorksMeResponse = PaginatedResponse_WorkPublic_
+
+export type WorksReadWorksUserData = {
+  ownerId: string
+  page?: number
+  pageSize?: number
+}
+
+export type WorksReadWorksUserResponse = PaginatedResponse_WorkPublic_
+
+export type WorksReadWorkData = {
+  id: string
+}
+
+export type WorksReadWorkResponse = WorkPublic
+
+export type WorksUpdateWorkData = {
+  id: string
+  requestBody: WorkUpdate
+}
+
+export type WorksUpdateWorkResponse = WorkPublic
+
+export type WorksDeleteWorkData = {
+  id: string
+}
+
+export type WorksDeleteWorkResponse = Message
+
+export type WorksUploadWorkData = {
+  description?: string | null
+  formData: Body_works_upload_work
+  title: string
+}
+
+export type WorksUploadWorkResponse = WorkPublic

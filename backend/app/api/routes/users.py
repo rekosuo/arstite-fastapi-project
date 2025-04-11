@@ -14,12 +14,12 @@ from app.core.config import settings
 from app.core.security import get_password_hash, verify_password
 from app.models import (
     Message,
+    PaginatedResponse,
     UpdatePassword,
     User,
     UserCreate,
     UserPublic,
     UserRegister,
-    UsersPublic,
     UserUpdate,
     UserUpdateMe,
     Work,
@@ -32,20 +32,29 @@ router = APIRouter(prefix="/users", tags=["users"])
 @router.get(
     "/",
     dependencies=[Depends(get_current_active_superuser)],
-    response_model=UsersPublic,
+    response_model=PaginatedResponse[UserPublic],
 )
-def read_users(session: SessionDep, skip: int = 0, limit: int = 100) -> Any:
+def read_users(
+    session: SessionDep,
+    page: int = 1,
+    page_size: int = 20,
+) -> Any:
     """
     Retrieve users.
     """
+    offset = (page - 1) * page_size
 
     count_statement = select(func.count()).select_from(User)
     count = session.exec(count_statement).one()
 
-    statement = select(User).offset(skip).limit(limit)
+    statement = (
+        select(User).order_by(User.username.asc()).offset(offset).limit(page_size)
+    )
     users = session.exec(statement).all()
 
-    return UsersPublic(data=users, count=count)
+    return PaginatedResponse[UserPublic](
+        total=count, page=page, page_size=page_size, items=users
+    )
 
 
 @router.post(

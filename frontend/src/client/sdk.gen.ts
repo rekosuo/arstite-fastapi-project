@@ -4,16 +4,6 @@ import type { CancelablePromise } from "./core/CancelablePromise"
 import { OpenAPI } from "./core/OpenAPI"
 import { request as __request } from "./core/request"
 import type {
-  ItemsReadItemsData,
-  ItemsReadItemsResponse,
-  ItemsCreateItemData,
-  ItemsCreateItemResponse,
-  ItemsReadItemData,
-  ItemsReadItemResponse,
-  ItemsUpdateItemData,
-  ItemsUpdateItemResponse,
-  ItemsDeleteItemData,
-  ItemsDeleteItemResponse,
   LoginLoginAccessTokenData,
   LoginLoginAccessTokenResponse,
   LoginTestTokenResponse,
@@ -23,6 +13,14 @@ import type {
   LoginResetPasswordResponse,
   LoginRecoverPasswordHtmlContentData,
   LoginRecoverPasswordHtmlContentResponse,
+  PrivateCreateUserData,
+  PrivateCreateUserResponse,
+  TagsCreateTagData,
+  TagsCreateTagResponse,
+  TagsUpdateTagData,
+  TagsUpdateTagResponse,
+  TagsDeleteTagData,
+  TagsDeleteTagResponse,
   UsersReadUsersData,
   UsersReadUsersResponse,
   UsersCreateUserData,
@@ -44,128 +42,21 @@ import type {
   UtilsTestEmailData,
   UtilsTestEmailResponse,
   UtilsHealthCheckResponse,
+  WorksReadWorksData,
+  WorksReadWorksResponse,
+  WorksReadWorksMeData,
+  WorksReadWorksMeResponse,
+  WorksReadWorksUserData,
+  WorksReadWorksUserResponse,
+  WorksReadWorkData,
+  WorksReadWorkResponse,
+  WorksUpdateWorkData,
+  WorksUpdateWorkResponse,
+  WorksDeleteWorkData,
+  WorksDeleteWorkResponse,
+  WorksUploadWorkData,
+  WorksUploadWorkResponse,
 } from "./types.gen"
-
-export class ItemsService {
-  /**
-   * Read Items
-   * Retrieve items.
-   * @param data The data for the request.
-   * @param data.skip
-   * @param data.limit
-   * @returns ItemsPublic Successful Response
-   * @throws ApiError
-   */
-  public static readItems(
-    data: ItemsReadItemsData = {},
-  ): CancelablePromise<ItemsReadItemsResponse> {
-    return __request(OpenAPI, {
-      method: "GET",
-      url: "/api/v1/items/",
-      query: {
-        skip: data.skip,
-        limit: data.limit,
-      },
-      errors: {
-        422: "Validation Error",
-      },
-    })
-  }
-
-  /**
-   * Create Item
-   * Create new item.
-   * @param data The data for the request.
-   * @param data.requestBody
-   * @returns ItemPublic Successful Response
-   * @throws ApiError
-   */
-  public static createItem(
-    data: ItemsCreateItemData,
-  ): CancelablePromise<ItemsCreateItemResponse> {
-    return __request(OpenAPI, {
-      method: "POST",
-      url: "/api/v1/items/",
-      body: data.requestBody,
-      mediaType: "application/json",
-      errors: {
-        422: "Validation Error",
-      },
-    })
-  }
-
-  /**
-   * Read Item
-   * Get item by ID.
-   * @param data The data for the request.
-   * @param data.id
-   * @returns ItemPublic Successful Response
-   * @throws ApiError
-   */
-  public static readItem(
-    data: ItemsReadItemData,
-  ): CancelablePromise<ItemsReadItemResponse> {
-    return __request(OpenAPI, {
-      method: "GET",
-      url: "/api/v1/items/{id}",
-      path: {
-        id: data.id,
-      },
-      errors: {
-        422: "Validation Error",
-      },
-    })
-  }
-
-  /**
-   * Update Item
-   * Update an item.
-   * @param data The data for the request.
-   * @param data.id
-   * @param data.requestBody
-   * @returns ItemPublic Successful Response
-   * @throws ApiError
-   */
-  public static updateItem(
-    data: ItemsUpdateItemData,
-  ): CancelablePromise<ItemsUpdateItemResponse> {
-    return __request(OpenAPI, {
-      method: "PUT",
-      url: "/api/v1/items/{id}",
-      path: {
-        id: data.id,
-      },
-      body: data.requestBody,
-      mediaType: "application/json",
-      errors: {
-        422: "Validation Error",
-      },
-    })
-  }
-
-  /**
-   * Delete Item
-   * Delete an item.
-   * @param data The data for the request.
-   * @param data.id
-   * @returns Message Successful Response
-   * @throws ApiError
-   */
-  public static deleteItem(
-    data: ItemsDeleteItemData,
-  ): CancelablePromise<ItemsDeleteItemResponse> {
-    return __request(OpenAPI, {
-      method: "DELETE",
-      url: "/api/v1/items/{id}",
-      path: {
-        id: data.id,
-      },
-      errors: {
-        422: "Validation Error",
-      },
-    })
-  }
-}
 
 export class LoginService {
   /**
@@ -272,14 +163,108 @@ export class LoginService {
   }
 }
 
+export class PrivateService {
+  /**
+   * Create User
+   * Create a new user.
+   * @param data The data for the request.
+   * @param data.requestBody
+   * @returns UserPublic Successful Response
+   * @throws ApiError
+   */
+  public static createUser(
+    data: PrivateCreateUserData,
+  ): CancelablePromise<PrivateCreateUserResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/private/users/",
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+}
+
+export class TagsService {
+  /**
+   * Create Tag
+   * @param data The data for the request.
+   * @param data.requestBody
+   * @returns Tag Successful Response
+   * @throws ApiError
+   */
+  public static createTag(
+    data: TagsCreateTagData,
+  ): CancelablePromise<TagsCreateTagResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/tags/",
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Update Tag
+   * @param data The data for the request.
+   * @param data.id
+   * @param data.requestBody
+   * @returns Tag Successful Response
+   * @throws ApiError
+   */
+  public static updateTag(
+    data: TagsUpdateTagData,
+  ): CancelablePromise<TagsUpdateTagResponse> {
+    return __request(OpenAPI, {
+      method: "PUT",
+      url: "/api/v1/tags/{id}",
+      path: {
+        id: data.id,
+      },
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Delete Tag
+   * @param data The data for the request.
+   * @param data.id
+   * @returns unknown Successful Response
+   * @throws ApiError
+   */
+  public static deleteTag(
+    data: TagsDeleteTagData,
+  ): CancelablePromise<TagsDeleteTagResponse> {
+    return __request(OpenAPI, {
+      method: "DELETE",
+      url: "/api/v1/tags/{id}",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+}
+
 export class UsersService {
   /**
    * Read Users
    * Retrieve users.
    * @param data The data for the request.
-   * @param data.skip
-   * @param data.limit
-   * @returns UsersPublic Successful Response
+   * @param data.page
+   * @param data.pageSize
+   * @returns PaginatedResponse_UserPublic_ Successful Response
    * @throws ApiError
    */
   public static readUsers(
@@ -289,8 +274,8 @@ export class UsersService {
       method: "GET",
       url: "/api/v1/users/",
       query: {
-        skip: data.skip,
-        limit: data.limit,
+        page: data.page,
+        page_size: data.pageSize,
       },
       errors: {
         422: "Validation Error",
@@ -518,6 +503,190 @@ export class UtilsService {
     return __request(OpenAPI, {
       method: "GET",
       url: "/api/v1/utils/health-check/",
+    })
+  }
+}
+
+export class WorksService {
+  /**
+   * Read Works
+   * Retrieve a paginated list of works.
+   * Returns the newest works first (ordered by uploaded_at descending).
+   * @param data The data for the request.
+   * @param data.page
+   * @param data.pageSize
+   * @returns PaginatedResponse_WorkPublic_ Successful Response
+   * @throws ApiError
+   */
+  public static readWorks(
+    data: WorksReadWorksData = {},
+  ): CancelablePromise<WorksReadWorksResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/works/",
+      query: {
+        page: data.page,
+        page_size: data.pageSize,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Read Works Me
+   * Retrieve a paginated list of works belonging to the current user.
+   * Returns the newest works first (ordered by uploaded_at descending).
+   * @param data The data for the request.
+   * @param data.page
+   * @param data.pageSize
+   * @returns PaginatedResponse_WorkPublic_ Successful Response
+   * @throws ApiError
+   */
+  public static readWorksMe(
+    data: WorksReadWorksMeData = {},
+  ): CancelablePromise<WorksReadWorksMeResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/works/me/",
+      query: {
+        page: data.page,
+        page_size: data.pageSize,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Read Works User
+   * Retrieve a paginated list of works belonging to a user.
+   * Returns the newest works first (ordered by uploaded_at descending).
+   * @param data The data for the request.
+   * @param data.ownerId
+   * @param data.page
+   * @param data.pageSize
+   * @returns PaginatedResponse_WorkPublic_ Successful Response
+   * @throws ApiError
+   */
+  public static readWorksUser(
+    data: WorksReadWorksUserData,
+  ): CancelablePromise<WorksReadWorksUserResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/works/user/{owner_id}",
+      path: {
+        owner_id: data.ownerId,
+      },
+      query: {
+        page: data.page,
+        page_size: data.pageSize,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Read Work
+   * Get work by ID.
+   * @param data The data for the request.
+   * @param data.id
+   * @returns WorkPublic Successful Response
+   * @throws ApiError
+   */
+  public static readWork(
+    data: WorksReadWorkData,
+  ): CancelablePromise<WorksReadWorkResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/works/{id}",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Update Work
+   * Update a work.
+   * @param data The data for the request.
+   * @param data.id
+   * @param data.requestBody
+   * @returns WorkPublic Successful Response
+   * @throws ApiError
+   */
+  public static updateWork(
+    data: WorksUpdateWorkData,
+  ): CancelablePromise<WorksUpdateWorkResponse> {
+    return __request(OpenAPI, {
+      method: "PUT",
+      url: "/api/v1/works/{id}",
+      path: {
+        id: data.id,
+      },
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Delete Work
+   * Delete a work.
+   * @param data The data for the request.
+   * @param data.id
+   * @returns Message Successful Response
+   * @throws ApiError
+   */
+  public static deleteWork(
+    data: WorksDeleteWorkData,
+  ): CancelablePromise<WorksDeleteWorkResponse> {
+    return __request(OpenAPI, {
+      method: "DELETE",
+      url: "/api/v1/works/{id}",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Upload Work
+   * Upload new work with image
+   * @param data The data for the request.
+   * @param data.title
+   * @param data.formData
+   * @param data.description
+   * @returns WorkPublic Successful Response
+   * @throws ApiError
+   */
+  public static uploadWork(
+    data: WorksUploadWorkData,
+  ): CancelablePromise<WorksUploadWorkResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/works/upload",
+      query: {
+        title: data.title,
+        description: data.description,
+      },
+      formData: data.formData,
+      mediaType: "multipart/form-data",
+      errors: {
+        422: "Validation Error",
+      },
     })
   }
 }
