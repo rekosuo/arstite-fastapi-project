@@ -61,11 +61,6 @@ class UserPublic(UserBase):
     id: uuid.UUID
 
 
-class UsersPublic(SQLModel):
-    data: list[UserPublic]
-    count: int
-
-
 class WorkTagLink(SQLModel, table=True):
     work_id: uuid.UUID | None = Field(
         default=None, foreign_key="work.id", primary_key=True, ondelete="CASCADE"
