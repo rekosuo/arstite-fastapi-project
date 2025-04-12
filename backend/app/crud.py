@@ -1,3 +1,4 @@
+import os
 import uuid
 from typing import Any
 
@@ -53,3 +54,14 @@ def create_work(*, session: Session, work_in: WorkCreate, owner_id: uuid.UUID) -
     session.commit()
     session.refresh(db_work)
     return db_work
+
+
+def delete_image(file_path: str):
+    try:
+        os.remove(file_path)
+    except FileNotFoundError:
+        # Log the missing file, but don't treat it as a critical error
+        print(f"File not found: {file_path}")
+    except Exception as e:
+        # Log other exceptions for later debugging
+        print(f"Error deleting file {file_path}: {e}")

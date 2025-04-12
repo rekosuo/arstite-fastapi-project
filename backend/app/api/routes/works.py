@@ -9,6 +9,7 @@ from sqlmodel import func, select
 
 from app.api.deps import CurrentUser, SessionDep
 from app.core.config import fileconfs
+from app.crud import delete_image
 from app.models import (
     Message,
     PaginatedResponse,
@@ -265,6 +266,12 @@ def delete_work(
         raise HTTPException(status_code=404, detail="Work not found")
     if not current_user.is_superuser and (work.owner_id != current_user.id):
         raise HTTPException(status_code=400, detail="Not enough permissions")
+
+    image_path = work.url
+
     session.delete(work)
     session.commit()
+
+    delete_image(image_path)
+
     return Message(message="Work deleted successfully")

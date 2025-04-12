@@ -1,4 +1,3 @@
-import os
 import uuid
 from typing import Any
 
@@ -11,8 +10,9 @@ from app.api.deps import (
     SessionDep,
     get_current_active_superuser,
 )
-from app.core.config import fileconfs, settings
+from app.core.config import settings
 from app.core.security import get_password_hash, verify_password
+from app.crud import delete_image
 from app.models import (
     Message,
     PaginatedResponse,
@@ -144,8 +144,17 @@ def delete_user_me(session: SessionDep, current_user: CurrentUser) -> Any:
         raise HTTPException(
             status_code=403, detail="Super users are not allowed to delete themselves"
         )
+
+    image_paths = session.exec(
+        select(Work.url).where(Work.owner_id == current_user.id)
+    ).all()
+
     session.delete(current_user)
     session.commit()
+
+    for file_path in image_paths:
+        delete_image(file_path)
+
     return Message(message="User deleted successfully")
 
 
@@ -235,13 +244,6 @@ def delete_user(
     session.commit()
 
     for file_path in image_paths:
-        try:
-            os.remove(file_path)
-        except FileNotFoundError:
-            # Log the missing file, but don't treat it as a critical error
-            print(f"File not found: {file_path}")
-        except Exception as e:
-            # Log other exceptions for later debugging
-            print(f"Error deleting file {file_path}: {e}")
+        delete_image(file_path)
 
     return Message(message="User deleted successfully")
