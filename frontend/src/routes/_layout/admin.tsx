@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
 import { z } from "zod"
 
-import { type UserPublic, UsersService } from "@/client"
+import { type UserPublic, type PaginatedResponse_UserPublic_, UsersService } from "@/client"
 import AddUser from "@/components/Admin/AddUser"
 import { UserActionsMenu } from "@/components/Common/UserActionsMenu"
 import PendingUsers from "@/components/Pending/PendingUsers"
@@ -18,12 +18,12 @@ const usersSearchSchema = z.object({
   page: z.number().catch(1),
 })
 
-const PER_PAGE = 5
+const PER_PAGE = 20
 
 function getUsersQueryOptions({ page }: { page: number }) {
   return {
     queryFn: () =>
-      UsersService.readUsers({ skip: (page - 1) * PER_PAGE, limit: PER_PAGE }),
+      UsersService.readUsers({ page, pageSize: PER_PAGE }),
     queryKey: ["users", { page }],
   }
 }
@@ -39,7 +39,7 @@ function UsersTable() {
   const navigate = useNavigate({ from: Route.fullPath })
   const { page } = Route.useSearch()
 
-  const { data, isLoading, isPlaceholderData } = useQuery({
+  const { data, isLoading, isPlaceholderData } = useQuery<PaginatedResponse_UserPublic_>({
     ...getUsersQueryOptions({ page }),
     placeholderData: (prevData) => prevData,
   })
@@ -49,8 +49,8 @@ function UsersTable() {
       search: (prev: { [key: string]: string }) => ({ ...prev, page }),
     })
 
-  const users = data?.data.slice(0, PER_PAGE) ?? []
-  const count = data?.count ?? 0
+  const users = data?.items ?? []
+  const count = data?.total ?? 0
 
   if (isLoading) {
     return <PendingUsers />
@@ -61,18 +61,19 @@ function UsersTable() {
       <Table.Root size={{ base: "sm", md: "md" }}>
         <Table.Header>
           <Table.Row>
-            <Table.ColumnHeader w="sm">Full name</Table.ColumnHeader>
+            <Table.ColumnHeader w="sm">Username</Table.ColumnHeader>
             <Table.ColumnHeader w="sm">Email</Table.ColumnHeader>
             <Table.ColumnHeader w="sm">Role</Table.ColumnHeader>
-            <Table.ColumnHeader w="sm">Status</Table.ColumnHeader>
+            <Table.ColumnHeader w="sm">Active</Table.ColumnHeader>
+            <Table.ColumnHeader w="sm">Approved</Table.ColumnHeader>
             <Table.ColumnHeader w="sm">Actions</Table.ColumnHeader>
           </Table.Row>
         </Table.Header>
         <Table.Body>
-          {users?.map((user) => (
+          {users.map((user) => (
             <Table.Row key={user.id} opacity={isPlaceholderData ? 0.5 : 1}>
-              <Table.Cell color={!user.full_name ? "gray" : "inherit"}>
-                {user.full_name || "N/A"}
+              <Table.Cell color={!user.username ? "gray" : "inherit"}>
+                {user.username || "N/A"}
                 {currentUser?.id === user.id && (
                   <Badge ml="1" colorScheme="teal">
                     You
@@ -86,6 +87,7 @@ function UsersTable() {
                 {user.is_superuser ? "Superuser" : "User"}
               </Table.Cell>
               <Table.Cell>{user.is_active ? "Active" : "Inactive"}</Table.Cell>
+              <Table.Cell>{user.is_approved ? "Approved" : "Unapproved"}</Table.Cell>
               <Table.Cell>
                 <UserActionsMenu
                   user={user}

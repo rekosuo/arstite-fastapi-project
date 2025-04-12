@@ -1,4 +1,7 @@
 from sqlmodel import Session, create_engine, select
+import os
+import shutil
+import uuid
 
 from app import crud
 from app.core.config import settings
@@ -34,9 +37,7 @@ def init_db(session: Session) -> None:
         )
         user = crud.create_user(session=session, user_create=user_in)
 
-    user = session.exec(
-        select(User).where(User.email == "user@example.com")
-    ).first()
+    user = session.exec(select(User).where(User.email == "user@example.com")).first()
     if not user:
         user_in = UserCreate(
             email="user@example.com",
@@ -61,23 +62,63 @@ def init_db(session: Session) -> None:
         user = crud.create_user(session=session, user_create=user_in)
 
 
-#        UPLOAD_DIR = "uploads"
-#        user = session.exec(
-#            select(User).where(User.email == settings.FIRST_SUPERUSER)
-#        ).first()
-#        work = session.exec(select(Work).where(Work.title == "testwork-1")).first()
-#
-#        print("Creating works")
-#        if not work:
-#            for i in range(0, 30):
-#                print(f"Creating work {i}")
-#                work_in = WorkCreate(
-#                    title=f"testwork-{i}",
-#                    description=f"desc-testwork-{i}",
-#                    url=f"/{UPLOAD_DIR}/{i}",
-#                )
-#                work = Work.model_validate(work_in, update={"owner_id": user.id})
-#                session.add(work)
-#                session.commit()
-#                session.refresh(work)
-#                return work
+def populate_sample_works(session: Session) -> None:
+    """
+    Populates the database with sample Works for testing.
+    Each of the three sample users (the superuser, user@example.com, and unapproved@example.com)
+    gets 10 works. The work titles follow a pattern like 'sample1', 'sample2', ... 'sample10'.
+
+    A sample image must exist at 'uploads/sample.jpg'; that file is copied to create
+    a unique image file for each work.
+    """
+    from os import path
+
+    print("Current directory")
+    print(os.getcwd())
+
+    sample_image_path = "uploads/sample.png"
+    if not path.exists(sample_image_path):
+        print(
+            f"Sample image not found at {sample_image_path}. Skipping sample works creation."
+        )
+        return
+
+    # Define the sample users by email.
+    sample_emails = [
+        settings.FIRST_SUPERUSER,
+        "user@example.com",
+        "unapproved@example.com",
+    ]
+
+    sample_users: list[User] = []
+    for email in sample_emails:
+        user_obj = session.exec(select(User).where(User.email == email)).first()
+        if user_obj:
+            sample_users.append(user_obj)
+
+    if not sample_users:
+        print("No sample users found. Skipping sample works creation.")
+        return
+
+    for user in sample_users:
+        for i in range(1, 11):  # Generate 10 works for each user
+            title = f"sample{i}_{user.username}"
+            description = f"Sample work {title} for {user.username}"
+            ext = os.path.splitext(sample_image_path)[1]
+            new_filename = f"{uuid.uuid4().hex}{ext}"
+            new_file_path = os.path.join("uploads", new_filename)
+            try:
+                shutil.copy(sample_image_path, new_file_path)
+            except Exception as e:
+                print(f"Error copying sample image for {user.email} work {title}: {e}")
+                continue
+            file_url = f"/uploads/{new_filename}"
+            new_work = Work(
+                title=title,
+                description=description,
+                url=file_url,
+                owner_id=user.id,
+            )
+            session.add(new_work)
+
+    session.commit()
