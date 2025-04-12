@@ -193,6 +193,20 @@ const EditUser = ({ user }: EditUserProps) => {
                   </Field>
                 )}
               />
+              <Controller
+                control={control}
+                name="is_approved"
+                render={({ field }) => (
+                  <Field disabled={field.disabled} colorPalette="teal">
+                    <Checkbox
+                      checked={field.value}
+                      onCheckedChange={({ checked }) => field.onChange(checked)}
+                    >
+                      Is approved?
+                    </Checkbox>
+                  </Field>
+                )}
+              />
             </Flex>
           </DialogBody>
 

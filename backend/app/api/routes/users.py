@@ -1,3 +1,4 @@
+import os
 import uuid
 from typing import Any
 
@@ -10,7 +11,7 @@ from app.api.deps import (
     SessionDep,
     get_current_active_superuser,
 )
-from app.core.config import settings
+from app.core.config import fileconfs, settings
 from app.core.security import get_password_hash, verify_password
 from app.models import (
     Message,
@@ -219,8 +220,10 @@ def delete_user(
     session: SessionDep, current_user: CurrentUser, user_id: uuid.UUID
 ) -> Message:
     """
-    Delete a user.
+    Delete a user and its works, including uploaded images.
     """
+    image_paths = session.exec(select(Work.url).where(Work.owner_id == user_id)).all()
+
     user = session.get(User, user_id)
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
@@ -228,8 +231,17 @@ def delete_user(
         raise HTTPException(
             status_code=403, detail="Super users are not allowed to delete themselves"
         )
-    statement = delete(Work).where(col(Work.owner_id) == user_id)
-    session.exec(statement)  # type: ignore
     session.delete(user)
     session.commit()
+
+    for file_path in image_paths:
+        try:
+            os.remove(file_path)
+        except FileNotFoundError:
+            # Log the missing file, but don't treat it as a critical error
+            print(f"File not found: {file_path}")
+        except Exception as e:
+            # Log other exceptions for later debugging
+            print(f"Error deleting file {file_path}: {e}")
+
     return Message(message="User deleted successfully")

@@ -8,6 +8,7 @@ from PIL import Image as PILImage
 from sqlmodel import func, select
 
 from app.api.deps import CurrentUser, SessionDep
+from app.core.config import fileconfs
 from app.models import (
     Message,
     PaginatedResponse,
@@ -19,11 +20,12 @@ from app.models import (
 )
 
 router = APIRouter(prefix="/works", tags=["works"])
-UPLOAD_DIR = "uploads"
-os.makedirs(UPLOAD_DIR, exist_ok=True)
 
-MAX_FILE_SIZE_MB = 25
-ALLOWED_MIME_TYPES = {"image/jpeg", "image/png", "image/webp"}
+UPLOAD_DIR = fileconfs.UPLOAD_DIR
+MAX_FILE_SIZE_MB = fileconfs.MAX_FILE_SIZE_MB
+ALLOWED_MIME_TYPES = fileconfs.ALLOWED_MIME_TYPES
+
+os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 
 @router.get("/", response_model=PaginatedResponse[WorkPublic])
@@ -210,7 +212,7 @@ async def upload_work(
         work = Work(
             title=work_in.title,
             description=work_in.description,
-            url=f"/{UPLOAD_DIR}/{filename}",
+            url=f"{UPLOAD_DIR}/{filename}",
             owner_id=current_user.id,
             tags=tags,
             # Optional extras:

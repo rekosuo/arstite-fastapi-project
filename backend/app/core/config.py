@@ -24,6 +24,12 @@ def parse_cors(v: Any) -> list[str] | str:
     raise ValueError(v)
 
 
+class FileConfs:
+    UPLOAD_DIR: str = "uploads"
+    MAX_FILE_SIZE_MB: int = 25
+    ALLOWED_MIME_TYPES: set[str] = {"image/jpeg", "image/png", "image/webp"}
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         # Use top level .env file (one level above ./backend/)
@@ -31,6 +37,7 @@ class Settings(BaseSettings):
         env_ignore_empty=True,
         extra="ignore",
     )
+
     API_V1_STR: str = "/api/v1"
     SECRET_KEY: str = secrets.token_urlsafe(32)
     # 60 minutes * 24 hours * 8 days = 8 days
@@ -118,3 +125,4 @@ class Settings(BaseSettings):
 
 
 settings = Settings()  # type: ignore
+fileconfs = FileConfs()

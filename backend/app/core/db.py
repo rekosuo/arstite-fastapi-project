@@ -113,7 +113,7 @@ def populate_sample_works(session: Session) -> None:
             except Exception as e:
                 print(f"Error copying sample image for {user.email} work {title}: {e}")
                 continue
-            file_url = f"/uploads/{new_filename}"
+            file_url = f"uploads/{new_filename}"
             new_work = Work(
                 title=title,
                 description=description,
