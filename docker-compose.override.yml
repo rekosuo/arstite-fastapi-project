@@ -92,6 +92,11 @@ services:
       - "1080:1080"
       - "1025:1025"
 
+  static:
+    restart: "no"
+    # ports:
+    #  - "80:80"
+
   frontend:
     restart: "no"
     ports:

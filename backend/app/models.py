@@ -19,7 +19,7 @@ class UserBase(SQLModel):
     is_active: bool = True
     is_approved: bool = False
     is_superuser: bool = False
-    username: str = Field(default=None, max_length=20)
+    username: str = Field(index=True, max_length=20)
 
 
 # Properties to receive via API on creation
@@ -87,10 +87,11 @@ class WorkUpdate(SQLModel):
 class Work(WorkBase, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     url: str
+    thumbnail_url: str
     owner_id: uuid.UUID = Field(
         foreign_key="user.id", nullable=False, ondelete="CASCADE"
     )
-    owner: User | None = Relationship(back_populates="works")
+    owner: User = Relationship(back_populates="works")
     tags: list["Tag"] = Relationship(back_populates="works", link_model=WorkTagLink)
     uploaded_at: datetime = Field(default=datetime.now(tz=UTC), nullable=False)
 
@@ -99,7 +100,9 @@ class Work(WorkBase, table=True):
 class WorkPublic(WorkBase):
     id: uuid.UUID
     owner_id: uuid.UUID
+    owner: UserPublic
     url: str
+    thumbnail_url: str
     tags: list["TagPublic"] = []
 
 

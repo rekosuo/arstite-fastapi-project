@@ -81,7 +81,7 @@ export type UserCreate = {
   is_active?: boolean
   is_approved?: boolean
   is_superuser?: boolean
-  username?: string
+  username: string
   password: string
 }
 
@@ -90,7 +90,7 @@ export type UserPublic = {
   is_active?: boolean
   is_approved?: boolean
   is_superuser?: boolean
-  username?: string
+  username: string
   id: string
 }
 
@@ -105,7 +105,7 @@ export type UserUpdate = {
   is_active?: boolean
   is_approved?: boolean
   is_superuser?: boolean
-  username?: string
+  username: string
   password?: string | null
 }
 
@@ -125,7 +125,9 @@ export type WorkPublic = {
   description?: string | null
   id: string
   owner_id: string
+  owner: UserPublic
   url: string
+  thumbnail_url: string
   tags?: Array<TagPublic>
 }
 

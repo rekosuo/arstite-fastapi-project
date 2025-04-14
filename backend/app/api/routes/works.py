@@ -5,6 +5,7 @@ from typing import Any
 import magic
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from PIL import Image as PILImage
+from sqlalchemy.orm import selectinload
 from sqlmodel import func, select
 
 from app.api.deps import CurrentUser, SessionDep
@@ -25,8 +26,11 @@ router = APIRouter(prefix="/works", tags=["works"])
 UPLOAD_DIR = fileconfs.UPLOAD_DIR
 MAX_FILE_SIZE_MB = fileconfs.MAX_FILE_SIZE_MB
 ALLOWED_MIME_TYPES = fileconfs.ALLOWED_MIME_TYPES
+THUMBNAIL_SIZE = fileconfs.THUMBNAIL_SIZE
 
-os.makedirs(UPLOAD_DIR, exist_ok=True)
+# Define and create image and thumbnail directories
+thumb_dir = os.path.join(UPLOAD_DIR, "thumbnails")
+os.makedirs(thumb_dir, exist_ok=True)
 
 
 @router.get("/", response_model=PaginatedResponse[WorkPublic])
@@ -49,6 +53,7 @@ def read_works(
         total = session.exec(count_statement).one()
         statement = (
             select(Work)
+            .options(selectinload(Work.owner))
             .order_by(Work.uploaded_at.desc())
             .offset(offset)
             .limit(page_size)
@@ -162,7 +167,7 @@ async def upload_work(
     file: UploadFile = File(...),
 ):
     """
-    Upload new work with image
+    Upload new work with image and generate thumbnail.
     """
 
     if current_user.is_superuser or current_user.is_approved:
@@ -178,7 +183,7 @@ async def upload_work(
         if size_mb > MAX_FILE_SIZE_MB:
             raise HTTPException(status_code=400, detail="File too large.")
 
-        # Generate filename
+        # Generate filename for original image
         ext = os.path.splitext(file.filename)[-1].lower()
         filename = f"{uuid.uuid4().hex}{ext}"
         file_path = os.path.join(UPLOAD_DIR, filename)
@@ -202,19 +207,35 @@ async def upload_work(
         # except Exception:
         #     pass  # Optional: log the failure, but don't crash
 
+        # Generate thumbnail
+        thumbnail_image = image_pil.copy()
+        thumbnail_image.thumbnail(THUMBNAIL_SIZE)
+
+        # Generate thumbnail filename and URL
+        thumbnail_filename = f"thumb_{filename}"
+        thumbnail_file_path = os.path.join(thumb_dir, thumbnail_filename)
+
+        # Save the thumbnail
+        try:
+            thumbnail_image.save(thumbnail_file_path)
+        except Exception as e:
+            raise HTTPException(
+                status_code=500, detail=f"Failed to generate thumbnail: {e}"
+            )
+
         # Fetch tags by ID
         tags: list[Tag] = []
         if work_in.tag_ids:
             tags = session.exec(select(Tag).where(Tag.id.in_(work_in.tag_ids))).all()
 
-        print(tags)
-
         # Create Work entry
         work = Work(
             title=work_in.title,
             description=work_in.description,
-            url=f"{UPLOAD_DIR}/{filename}",
+            url=file_path,
+            thumbnail_url=thumbnail_file_path,
             owner_id=current_user.id,
+            owner_name=current_user.username,
             tags=tags,
             # Optional extras:
             # original_filename=file.filename,
@@ -268,10 +289,12 @@ def delete_work(
         raise HTTPException(status_code=400, detail="Not enough permissions")
 
     image_path = work.url
+    thumb_path = work.thumbnail_url
 
     session.delete(work)
     session.commit()
 
     delete_image(image_path)
+    delete_image(thumb_path)
 
     return Message(message="Work deleted successfully")

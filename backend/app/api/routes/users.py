@@ -148,11 +148,16 @@ def delete_user_me(session: SessionDep, current_user: CurrentUser) -> Any:
     image_paths = session.exec(
         select(Work.url).where(Work.owner_id == current_user.id)
     ).all()
+    thumbnail_paths = session.exec(
+        select(Work.thumbnail_url).where(Work.owner_id == current_user.id)
+    ).all()
 
     session.delete(current_user)
     session.commit()
 
     for file_path in image_paths:
+        delete_image(file_path)
+    for file_path in thumbnail_paths:
         delete_image(file_path)
 
     return Message(message="User deleted successfully")
@@ -232,6 +237,9 @@ def delete_user(
     Delete a user and its works, including uploaded images.
     """
     image_paths = session.exec(select(Work.url).where(Work.owner_id == user_id)).all()
+    thumbnail_paths = session.exec(
+        select(Work.thumbnail_url).where(Work.owner_id == user_id)
+    ).all()
 
     user = session.get(User, user_id)
     if not user:
@@ -244,6 +252,8 @@ def delete_user(
     session.commit()
 
     for file_path in image_paths:
+        delete_image(file_path)
+    for file_path in thumbnail_paths:
         delete_image(file_path)
 
     return Message(message="User deleted successfully")

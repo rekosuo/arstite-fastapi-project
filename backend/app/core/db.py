@@ -2,10 +2,11 @@ import os
 import shutil
 import uuid
 
+from PIL import Image as PILImage
 from sqlmodel import Session, create_engine, select
 
 from app import crud
-from app.core.config import settings
+from app.core.config import fileconfs, settings
 from app.models import Tag, User, UserCreate, Work
 
 engine = create_engine(str(settings.SQLALCHEMY_DATABASE_URI))
@@ -101,6 +102,10 @@ def populate_sample_works(session: Session) -> None:
         print("No sample users found. Skipping sample works creation.")
         return
 
+    # Define and create image and thumbnail directories
+    thumb_dir = os.path.join(fileconfs.UPLOAD_DIR, "thumbnails")
+    os.makedirs(thumb_dir, exist_ok=True)
+
     for user in sample_users:
         for i in range(1, 11):  # Generate 10 works for each user
             title = f"sample{i}_{user.username}"
@@ -113,11 +118,28 @@ def populate_sample_works(session: Session) -> None:
             except Exception as e:
                 print(f"Error copying sample image for {user.email} work {title}: {e}")
                 continue
+            image_pil = PILImage.open(new_file_path)
+            # Generate thumbnail
+            thumbnail_image = image_pil.copy()
+            thumbnail_image.thumbnail(fileconfs.THUMBNAIL_SIZE)
+
+            # Generate thumbnail filename and URL
+            thumbnail_filename = f"thumb_{new_filename}"
+            thumbnail_file_path = os.path.join(thumb_dir, thumbnail_filename)
+
+            # Save the thumbnail
+            try:
+                thumbnail_image.save(thumbnail_file_path)
+            except Exception as e:
+                print(f"Error creating thumbnail for {user.email} work {title}: {e}")
+                continue
+
             file_url = f"uploads/{new_filename}"
             new_work = Work(
                 title=title,
                 description=description,
                 url=file_url,
+                thumbnail_url=thumbnail_file_path,
                 owner_id=user.id,
             )
             session.add(new_work)

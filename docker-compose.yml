@@ -154,10 +154,11 @@ services:
     labels:
       - traefik.enable=true
       - traefik.docker.network=traefik-public
+      - traefik.constraint-label=traefik-public
+
       - traefik.http.routers.${STACK_NAME?Variable not set}-static.rule=Host(`static.${DOMAIN?Variable not set}`)
-      - traefik.http.routers.${STACK_NAME?Variable not set}-static.entrypoints=https
-      - traefik.http.routers.${STACK_NAME?Variable not set}-static.tls=true
-      - traefik.http.routers.${STACK_NAME?Variable not set}-static.tls.certresolver=le
+      - traefik.http.routers.${STACK_NAME?Variable not set}-static.entrypoints=http
+
       - traefik.http.services.${STACK_NAME?Variable not set}-static.loadbalancer.server.port=80
 
   frontend:

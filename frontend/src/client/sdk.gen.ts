@@ -448,7 +448,7 @@ export class UsersService {
 
   /**
    * Delete User
-   * Delete a user.
+   * Delete a user and its works, including uploaded images.
    * @param data The data for the request.
    * @param data.userId
    * @returns Message Successful Response
@@ -664,7 +664,7 @@ export class WorksService {
 
   /**
    * Upload Work
-   * Upload new work with image
+   * Upload new work with image and generate thumbnail.
    * @param data The data for the request.
    * @param data.title
    * @param data.formData

@@ -2,13 +2,15 @@ import { Box, Flex, Icon, Text } from "@chakra-ui/react"
 import { useQueryClient } from "@tanstack/react-query"
 import { Link as RouterLink } from "@tanstack/react-router"
 import { FiBriefcase, FiHome, FiSettings, FiUsers } from "react-icons/fi"
+import { HiMiniSquare2Stack } from "react-icons/hi2"
 import type { IconType } from "react-icons/lib"
 
 import type { UserPublic } from "@/client"
 
 const items = [
   { icon: FiHome, title: "Dashboard", path: "/" },
-  { icon: FiBriefcase, title: "Items", path: "/items" },
+  { icon: FiBriefcase, title: "Works", path: "/items" },
+  { icon: HiMiniSquare2Stack, title: "Browse Works", path: "/browse" },
   { icon: FiSettings, title: "User Settings", path: "/settings" },
 ]
 

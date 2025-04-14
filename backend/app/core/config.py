@@ -28,6 +28,7 @@ class FileConfs:
     UPLOAD_DIR: str = "uploads"
     MAX_FILE_SIZE_MB: int = 25
     ALLOWED_MIME_TYPES: set[str] = {"image/jpeg", "image/png", "image/webp"}
+    THUMBNAIL_SIZE: tuple[float, float] = (300, 300)
 
 
 class Settings(BaseSettings):

@@ -2,12 +2,12 @@ import { IconButton } from "@chakra-ui/react"
 import { BsThreeDotsVertical } from "react-icons/bs"
 import { MenuContent, MenuRoot, MenuTrigger } from "../ui/menu"
 
-import type { ItemPublic } from "@/client"
+import type { WorkPublic } from "@/client"
 import DeleteItem from "../Items/DeleteItem"
 import EditItem from "../Items/EditItem"
 
 interface ItemActionsMenuProps {
-  item: ItemPublic
+  item: WorkPublic
 }
 
 export const ItemActionsMenu = ({ item }: ItemActionsMenuProps) => {
@@ -19,7 +19,7 @@ export const ItemActionsMenu = ({ item }: ItemActionsMenuProps) => {
         </IconButton>
       </MenuTrigger>
       <MenuContent>
-        <EditItem item={item} />
+        <EditItem work={item} />
         <DeleteItem id={item.id} />
       </MenuContent>
     </MenuRoot>
