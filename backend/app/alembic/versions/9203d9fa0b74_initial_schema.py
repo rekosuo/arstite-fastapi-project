@@ -1,8 +1,8 @@
-"""thumb_schema
+"""Initial schema
 
-Revision ID: baac9ab02ce0
-Revises: 
-Create Date: 2025-04-13 20:54:31.908794
+Revision ID: 9203d9fa0b74
+Revises:
+Create Date: 2025-04-16 12:44:48.192916
 
 """
 from alembic import op
@@ -11,7 +11,7 @@ import sqlmodel.sql.sqltypes
 
 
 # revision identifiers, used by Alembic.
-revision = 'baac9ab02ce0'
+revision = '9203d9fa0b74'
 down_revision = None
 branch_labels = None
 depends_on = None
