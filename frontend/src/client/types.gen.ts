@@ -62,6 +62,11 @@ export type TagPublic = {
   name: string
 }
 
+export type TagsPublic = {
+  data: Array<TagPublic>
+  count: number
+}
+
 export type TagUpdate = {
   name: string
 }
@@ -168,6 +173,8 @@ export type PrivateCreateUserData = {
 }
 
 export type PrivateCreateUserResponse = UserPublic
+
+export type TagsReadTagsResponse = TagsPublic
 
 export type TagsCreateTagData = {
   requestBody: TagCreate

@@ -1,8 +1,8 @@
-"""Initial schema
+"""update_schema
 
-Revision ID: 9203d9fa0b74
-Revises:
-Create Date: 2025-04-16 12:44:48.192916
+Revision ID: cb0b93619a73
+Revises: 
+Create Date: 2025-04-17 04:53:18.274006
 
 """
 from alembic import op
@@ -11,7 +11,7 @@ import sqlmodel.sql.sqltypes
 
 
 # revision identifiers, used by Alembic.
-revision = '9203d9fa0b74'
+revision = 'cb0b93619a73'
 down_revision = None
 branch_labels = None
 depends_on = None
@@ -32,6 +32,8 @@ def upgrade():
     sa.Column('username', sqlmodel.sql.sqltypes.AutoString(length=20), nullable=False),
     sa.Column('id', sa.Uuid(), nullable=False),
     sa.Column('hashed_password', sqlmodel.sql.sqltypes.AutoString(), nullable=False),
+    sa.Column('created_at', sa.DateTime(), nullable=False),
+    sa.Column('updated_at', sa.DateTime(), nullable=False),
     sa.PrimaryKeyConstraint('id')
     )
     op.create_index(op.f('ix_user_email'), 'user', ['email'], unique=True)
@@ -44,6 +46,7 @@ def upgrade():
     sa.Column('thumbnail_url', sqlmodel.sql.sqltypes.AutoString(), nullable=False),
     sa.Column('owner_id', sa.Uuid(), nullable=False),
     sa.Column('uploaded_at', sa.DateTime(), nullable=False),
+    sa.Column('updated_at', sa.DateTime(), nullable=False),
     sa.ForeignKeyConstraint(['owner_id'], ['user.id'], ondelete='CASCADE'),
     sa.PrimaryKeyConstraint('id')
     )

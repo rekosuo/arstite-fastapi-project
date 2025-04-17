@@ -54,6 +54,11 @@ class User(UserBase, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     hashed_password: str
     works: list["Work"] = Relationship(back_populates="owner", cascade_delete=True)
+    created_at: datetime = Field(default=datetime.now(tz=UTC), nullable=False)
+    updated_at: datetime = Field(
+        default_factory=lambda: datetime.now(tz=UTC),
+        sa_column_kwargs={"onupdate": lambda: datetime.now(tz=UTC)},
+    )
 
 
 # Properties to return via API, id is always required
@@ -94,6 +99,10 @@ class Work(WorkBase, table=True):
     owner: User = Relationship(back_populates="works")
     tags: list["Tag"] = Relationship(back_populates="works", link_model=WorkTagLink)
     uploaded_at: datetime = Field(default=datetime.now(tz=UTC), nullable=False)
+    updated_at: datetime = Field(
+        default_factory=lambda: datetime.now(tz=UTC),
+        sa_column_kwargs={"onupdate": lambda: datetime.now(tz=UTC)},
+    )
 
 
 # Properties to return via API, id is always required
@@ -119,6 +128,11 @@ class Tag(SQLModel, table=True):
 class TagPublic(SQLModel):
     id: uuid.UUID
     name: str
+
+
+class TagsPublic(SQLModel):
+    data: list[TagPublic]
+    count: int
 
 
 class TagCreate(SQLModel):

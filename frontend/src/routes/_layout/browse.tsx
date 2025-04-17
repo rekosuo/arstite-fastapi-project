@@ -25,7 +25,7 @@ import {
     PaginationRoot,
 } from "@/components/ui/pagination"
 
-const STATIC_BASE_URL = "http://static.localhost"
+const STATIC_BASE_URL = import.meta.env.VITE_STATIC_BASE_URL;
 
 const itemsSearchSchema = z.object({
     page: z.number().catch(1),
@@ -103,7 +103,6 @@ function BrowseWorksTable() {
                 {works.map((work) => (
                     <Box
                         key={work.id}
-                        bg="gray.900"
                         p={3}
                         borderRadius="lg"
                         opacity={isPlaceholderData ? 0.5 : 1}

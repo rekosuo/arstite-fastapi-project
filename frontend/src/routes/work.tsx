@@ -1,13 +1,17 @@
 // work.tsx
 import { Container, Heading, Image, Text, Box, VStack } from "@chakra-ui/react"
 import { useQuery } from "@tanstack/react-query"
-import { createFileRoute, useSearch } from "@tanstack/react-router"
+import {
+    Link as RouterLink,
+    createFileRoute,
+    useSearch
+} from "@tanstack/react-router"
 import { z } from "zod"
 
 import { WorksService, type WorkPublic } from "@/client"
 import PendingItems from "@/components/Pending/PendingItems"
 
-const STATIC_BASE_URL = "http://static.localhost"
+const STATIC_BASE_URL = import.meta.env.VITE_STATIC_BASE_URL;
 
 // Define the expected search parameters. In this case, we expect a string id.
 const workDetailSearchSchema = z.object({
@@ -87,6 +91,11 @@ function Work() {
                     )}
                 </VStack>
             </Box>
+            <Text>
+                <RouterLink to="/browse" className="main-link">
+                    Return
+                </RouterLink>
+            </Text>
         </Container>
     );
 }

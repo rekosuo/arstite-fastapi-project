@@ -15,6 +15,7 @@ import type {
   LoginRecoverPasswordHtmlContentResponse,
   PrivateCreateUserData,
   PrivateCreateUserResponse,
+  TagsReadTagsResponse,
   TagsCreateTagData,
   TagsCreateTagResponse,
   TagsUpdateTagData,
@@ -188,6 +189,19 @@ export class PrivateService {
 }
 
 export class TagsService {
+  /**
+   * Read Tags
+   * Retrieve a list of tags sorted alphabetically.
+   * @returns TagsPublic Successful Response
+   * @throws ApiError
+   */
+  public static readTags(): CancelablePromise<TagsReadTagsResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/tags/",
+    })
+  }
+
   /**
    * Create Tag
    * @param data The data for the request.

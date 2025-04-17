@@ -5,6 +5,7 @@ import {
   Heading,
   Table,
   VStack,
+  Image,
 } from "@chakra-ui/react"
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
@@ -26,12 +27,13 @@ const itemsSearchSchema = z.object({
   page: z.number().catch(1),
 })
 
+const STATIC_BASE_URL = import.meta.env.VITE_STATIC_BASE_URL
 const PER_PAGE = 20
 
 function getItemsQueryOptions({ page }: { page: number }) {
   return {
     queryFn: () =>
-      WorksService.readWorks({ page, pageSize: PER_PAGE }),
+      WorksService.readWorksMe({ page, pageSize: PER_PAGE }),
     queryKey: ["items", { page }],
   }
 }
@@ -85,7 +87,7 @@ function ItemsTable() {
       <Table.Root size={{ base: "sm", md: "md" }}>
         <Table.Header>
           <Table.Row>
-            <Table.ColumnHeader w="sm">ID</Table.ColumnHeader>
+            <Table.ColumnHeader w="sm">Thumbnail</Table.ColumnHeader>
             <Table.ColumnHeader w="sm">Title</Table.ColumnHeader>
             <Table.ColumnHeader w="sm">Description</Table.ColumnHeader>
             <Table.ColumnHeader w="sm">Actions</Table.ColumnHeader>
@@ -95,7 +97,13 @@ function ItemsTable() {
           {works?.map((work) => (
             <Table.Row key={work.id} opacity={isPlaceholderData ? 0.5 : 1}>
               <Table.Cell truncate maxW="sm">
-                {work.id}
+                <Image
+                  boxSize="100px"
+                  objectFit="cover"
+                  borderRadius="md"
+                  src={`${STATIC_BASE_URL}/${work.thumbnail_url}`}
+                  alt={`Thumbnail for ${work.title}`}
+                />
               </Table.Cell>
               <Table.Cell truncate maxW="sm">
                 {work.title}

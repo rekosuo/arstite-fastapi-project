@@ -86,7 +86,11 @@ def read_works_me(
     # Count the total number of works
 
     if current_user.is_superuser or current_user.is_approved:
-        count_statement = select(func.count()).select_from(Work)
+        count_statement = (
+            select(func.count())
+            .select_from(Work)
+            .where(Work.owner_id == current_user.id)
+        )
         count = session.exec(count_statement).one()
         statement = (
             select(Work)
@@ -150,11 +154,13 @@ def read_work(session: SessionDep, current_user: CurrentUser, id: uuid.UUID) -> 
     """
     Get work by ID.
     """
-    work = session.get(Work, id)
+    if current_user.is_superuser or current_user.is_approved:
+        work = session.get(Work, id)
+    else:
+        raise HTTPException(status_code=400, detail="Not enough permissions")
+
     if not work:
         raise HTTPException(status_code=404, detail="Work not found")
-    if not current_user.is_superuser and (work.owner_id != current_user.id):
-        raise HTTPException(status_code=400, detail="Not enough permissions")
     return work
 
 
@@ -192,20 +198,10 @@ async def upload_work(
         with open(file_path, "wb") as f:
             f.write(contents)
 
-        # Get image dimensions (width, height)
         try:
             image_pil = PILImage.open(file_path)
-            width, height = image_pil.size
         except Exception:
             raise HTTPException(status_code=400, detail="Invalid image content")
-
-        # Optionally convert to JPEG XL (for internal use only)
-        # jxl_filename = f"{uuid.uuid4().hex}.jxl"
-        # jxl_path = os.path.join(UPLOAD_DIR, jxl_filename)
-        # try:
-        #     image_pil.save(jxl_path, "JPEGXL")
-        # except Exception:
-        #     pass  # Optional: log the failure, but don't crash
 
         # Generate thumbnail
         thumbnail_image = image_pil.copy()
@@ -237,11 +233,6 @@ async def upload_work(
             owner_id=current_user.id,
             owner_name=current_user.username,
             tags=tags,
-            # Optional extras:
-            # original_filename=file.filename,
-            # mime_type=mime,
-            # width=width,
-            # height=height,
         )
         session.add(work)
         session.commit()
@@ -267,8 +258,11 @@ def update_work(
         raise HTTPException(status_code=404, detail="Work not found")
     if not current_user.is_superuser and (work.owner_id != current_user.id):
         raise HTTPException(status_code=400, detail="Not enough permissions")
+
+    tags = session.exec(select(Tag).where(Tag.id.in_(work_in.tag_ids))).all()
     update_dict = work_in.model_dump(exclude_unset=True)
     work.sqlmodel_update(update_dict)
+    work.tags = tags
     session.add(work)
     session.commit()
     session.refresh(work)
