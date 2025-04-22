@@ -18,6 +18,7 @@ import { Route as RecoverPasswordImport } from './routes/recover-password'
 import { Route as LoginImport } from './routes/login'
 import { Route as LayoutImport } from './routes/_layout'
 import { Route as LayoutIndexImport } from './routes/_layout/index'
+import { Route as LayoutTagsImport } from './routes/_layout/tags'
 import { Route as LayoutSettingsImport } from './routes/_layout/settings'
 import { Route as LayoutItemsImport } from './routes/_layout/items'
 import { Route as LayoutBrowseImport } from './routes/_layout/browse'
@@ -57,6 +58,11 @@ const LayoutRoute = LayoutImport.update({
 
 const LayoutIndexRoute = LayoutIndexImport.update({
   path: '/',
+  getParentRoute: () => LayoutRoute,
+} as any)
+
+const LayoutTagsRoute = LayoutTagsImport.update({
+  path: '/tags',
   getParentRoute: () => LayoutRoute,
 } as any)
 
@@ -124,6 +130,10 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutSettingsImport
       parentRoute: typeof LayoutImport
     }
+    '/_layout/tags': {
+      preLoaderRoute: typeof LayoutTagsImport
+      parentRoute: typeof LayoutImport
+    }
     '/_layout/': {
       preLoaderRoute: typeof LayoutIndexImport
       parentRoute: typeof LayoutImport
@@ -139,6 +149,7 @@ export const routeTree = rootRoute.addChildren([
     LayoutBrowseRoute,
     LayoutItemsRoute,
     LayoutSettingsRoute,
+    LayoutTagsRoute,
     LayoutIndexRoute,
   ]),
   LoginRoute,

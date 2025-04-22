@@ -82,6 +82,15 @@ function ItemsTable() {
     )
   }
 
+
+  // Function to handle clicking on a thumbnail.
+  const handleClick = (id: string) => {
+    // Navigate to the new route; we pass the work id as a search parameter.
+    navigate({
+      to: `/work`, search: { id }
+    })
+  }
+
   return (
     <>
       <Table.Root size={{ base: "sm", md: "md" }}>
@@ -103,6 +112,8 @@ function ItemsTable() {
                   borderRadius="md"
                   src={`${STATIC_BASE_URL}/${work.thumbnail_url}`}
                   alt={`Thumbnail for ${work.title}`}
+                  cursor="pointer"
+                  onClick={() => handleClick(work.id)}
                 />
               </Table.Cell>
               <Table.Cell truncate maxW="sm">

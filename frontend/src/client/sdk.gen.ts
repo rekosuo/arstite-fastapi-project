@@ -15,6 +15,7 @@ import type {
   LoginRecoverPasswordHtmlContentResponse,
   PrivateCreateUserData,
   PrivateCreateUserResponse,
+  TagsReadTagsData,
   TagsReadTagsResponse,
   TagsCreateTagData,
   TagsCreateTagResponse,
@@ -192,13 +193,25 @@ export class TagsService {
   /**
    * Read Tags
    * Retrieve a list of tags sorted alphabetically.
-   * @returns TagsPublic Successful Response
+   * @param data The data for the request.
+   * @param data.page
+   * @param data.pageSize
+   * @returns PaginatedResponse_TagPublic_ Successful Response
    * @throws ApiError
    */
-  public static readTags(): CancelablePromise<TagsReadTagsResponse> {
+  public static readTags(
+    data: TagsReadTagsData = {},
+  ): CancelablePromise<TagsReadTagsResponse> {
     return __request(OpenAPI, {
       method: "GET",
       url: "/api/v1/tags/",
+      query: {
+        page: data.page,
+        page_size: data.pageSize,
+      },
+      errors: {
+        422: "Validation Error",
+      },
     })
   }
 
@@ -206,7 +219,7 @@ export class TagsService {
    * Create Tag
    * @param data The data for the request.
    * @param data.requestBody
-   * @returns Tag Successful Response
+   * @returns TagPublic Successful Response
    * @throws ApiError
    */
   public static createTag(
@@ -228,7 +241,7 @@ export class TagsService {
    * @param data The data for the request.
    * @param data.id
    * @param data.requestBody
-   * @returns Tag Successful Response
+   * @returns TagPublic Successful Response
    * @throws ApiError
    */
   public static updateTag(

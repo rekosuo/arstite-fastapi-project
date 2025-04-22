@@ -27,6 +27,13 @@ export type NewPassword = {
   new_password: string
 }
 
+export type PaginatedResponse_TagPublic_ = {
+  total: number
+  page: number
+  page_size: number
+  items: Array<TagPublic>
+}
+
 export type PaginatedResponse_UserPublic_ = {
   total: number
   page: number
@@ -48,11 +55,6 @@ export type PrivateUserCreate = {
   is_verified?: boolean
 }
 
-export type Tag = {
-  id?: string
-  name: string
-}
-
 export type TagCreate = {
   name: string
 }
@@ -60,11 +62,6 @@ export type TagCreate = {
 export type TagPublic = {
   id: string
   name: string
-}
-
-export type TagsPublic = {
-  data: Array<TagPublic>
-  count: number
 }
 
 export type TagUpdate = {
@@ -174,23 +171,28 @@ export type PrivateCreateUserData = {
 
 export type PrivateCreateUserResponse = UserPublic
 
-export type TagsReadTagsResponse = TagsPublic
+export type TagsReadTagsData = {
+  page?: number
+  pageSize?: number
+}
+
+export type TagsReadTagsResponse = PaginatedResponse_TagPublic_
 
 export type TagsCreateTagData = {
   requestBody: TagCreate
 }
 
-export type TagsCreateTagResponse = Tag
+export type TagsCreateTagResponse = TagPublic
 
 export type TagsUpdateTagData = {
-  id: number
+  id: string
   requestBody: TagUpdate
 }
 
-export type TagsUpdateTagResponse = Tag
+export type TagsUpdateTagResponse = TagPublic
 
 export type TagsDeleteTagData = {
-  id: number
+  id: string
 }
 
 export type TagsDeleteTagResponse = unknown
