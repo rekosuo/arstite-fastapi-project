@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { type SubmitHandler, useForm } from "react-hook-form"
 import {
     Button,
@@ -8,12 +8,18 @@ import {
     Text,
     VStack,
     Box,
+    Spinner,
 } from "@chakra-ui/react"
 import { useState } from "react"
 import { FaPlus } from "react-icons/fa"
 import { useDropzone } from "react-dropzone"
 
-import { type WorksUploadWorkData, WorksService } from "@/client"
+import {
+    type WorksUploadWorkData,
+    type PaginatedResponse_TagPublic_,
+    TagsService,
+    WorksService,
+} from "@/client"
 import type { ApiError } from "@/client/core/ApiError"
 import useCustomToast from "@/hooks/useCustomToast"
 import { handleError } from "@/utils"
@@ -27,11 +33,14 @@ import {
     DialogTrigger,
 } from "../ui/dialog"
 import { Field } from "../ui/field"
+import { Checkbox } from "../ui/checkbox"
 
 const AddWork = () => {
     const [isOpen, setIsOpen] = useState(false)
+    const [selectedTags, setSelectedTags] = useState<string[]>([])
     const queryClient = useQueryClient()
     const { showSuccessToast } = useCustomToast()
+
     const {
         register,
         handleSubmit,
@@ -45,34 +54,49 @@ const AddWork = () => {
         defaultValues: {
             title: "",
             description: "",
-            // Note: We do not prepopulate formData; it will be set via drop.
+            formData: { file: undefined as any, tag_ids: [] },
         },
     })
 
-    // Set up react-dropzone for image file upload.
+    // 1) Fetch tags list
+    const { data: tagsData, isLoading: tagsLoading } = useQuery<
+        PaginatedResponse_TagPublic_
+    >({
+        queryKey: ["tags", { page: 1, pageSize: 100 }],
+        queryFn: () => TagsService.readTags({ page: 1, pageSize: 100 }),
+    })
+
+    const toggleTag = (tagId: string) => {
+        setSelectedTags((prev) =>
+            prev.includes(tagId) ? prev.filter((id) => id !== tagId) : [...prev, tagId]
+        )
+    }
+
+    // 2) Dropzone
     const { getRootProps, getInputProps, isDragActive } = useDropzone({
-        accept: {
-            "image/*": [],
-        },
+        accept: { "image/*": [] },
         onDrop: (acceptedFiles) => {
-            if (acceptedFiles && acceptedFiles.length > 0) {
-                // Update the form field "formData" with the uploaded file.
-                setValue("formData", { file: acceptedFiles[0] }, { shouldValidate: true })
+            if (acceptedFiles.length > 0) {
+                setValue(
+                    "formData",
+                    {
+                        file: acceptedFiles[0],
+                        tag_ids: selectedTags,
+                    },
+                    { shouldValidate: true }
+                )
             }
         },
     })
 
-    // Mutation to call the uploadWork service.
+    // 3) Mutation
     const mutation = useMutation({
         mutationFn: (data: WorksUploadWorkData) =>
-            WorksService.uploadWork({
-                title: data.title,
-                description: data.description,
-                formData: data.formData,
-            }),
+            WorksService.uploadWork(data),
         onSuccess: () => {
             showSuccessToast("Work created successfully.")
             reset()
+            setSelectedTags([])
             setIsOpen(false)
         },
         onError: (err: ApiError) => {
@@ -84,15 +108,15 @@ const AddWork = () => {
     })
 
     const onSubmit: SubmitHandler<WorksUploadWorkData> = (data) => {
-        // Optionally check if data.formData exists before mutating.
-        if (!data.formData || !data.formData.file) {
-            // You might add a custom error here.
-            return
+        if (!data.formData?.file) return
+        // ensure tag_ids is up to date
+        const formData = {
+            ...data.formData,
+            tag_ids: selectedTags,
         }
-        mutation.mutate(data)
+        mutation.mutate({ ...data, formData })
     }
 
-    // Get the uploaded file (if any) to show a preview or the file name.
     const uploadedFile = watch("formData")?.file as File | undefined
 
     return (
@@ -104,10 +128,10 @@ const AddWork = () => {
         >
             <DialogTrigger asChild>
                 <Button value="add-item" my={4}>
-                    <FaPlus fontSize="16px" />
-                    Add Work
+                    <FaPlus fontSize="16px" /> Add Work
                 </Button>
             </DialogTrigger>
+
             <DialogContent>
                 <form onSubmit={handleSubmit(onSubmit)}>
                     <DialogHeader>
@@ -125,7 +149,6 @@ const AddWork = () => {
                                 <Input
                                     id="title"
                                     placeholder="Title"
-                                    type="text"
                                     {...register("title", {
                                         required: "Title is required.",
                                     })}
@@ -140,7 +163,6 @@ const AddWork = () => {
                                 <Input
                                     id="description"
                                     placeholder="Description"
-                                    type="text"
                                     {...register("description")}
                                 />
                             </Field>
@@ -148,7 +170,9 @@ const AddWork = () => {
                             <Field
                                 required
                                 invalid={!!errors.formData}
-                                errorText={errors.formData ? "An image file is required." : ""}
+                                errorText={
+                                    errors.formData ? "An image file is required." : ""
+                                }
                                 label="Image"
                             >
                                 <Box
@@ -161,22 +185,53 @@ const AddWork = () => {
                                 >
                                     <input {...getInputProps()} />
                                     {isDragActive ? (
-                                        <Text>Drop the image here...</Text>
+                                        <Text>Drop the image here…</Text>
                                     ) : uploadedFile ? (
                                         <Text>{uploadedFile.name}</Text>
                                     ) : (
                                         <Text>
-                                            Drag and drop an image here, or click to select one.
+                                            Drag & drop an image here, or click to select one.
                                         </Text>
                                     )}
                                 </Box>
+                            </Field>
+
+                            <Field label="Tags">
+                                {tagsLoading ? (
+                                    <Spinner />
+                                ) : (
+                                    <Box
+                                        border="1px solid"
+                                        borderColor="gray.200"
+                                        borderRadius="md"
+                                        maxH="150px"
+                                        overflowY="auto"
+                                        p={2}
+                                        w="100%"
+                                    >
+                                        {tagsData?.items.map((tag) => (
+                                            <Checkbox
+                                                key={tag.id}
+                                                checked={selectedTags.includes(tag.id)}
+                                                onChange={() => toggleTag(tag.id)}
+                                                mb={1}
+                                            >
+                                                {tag.name}
+                                            </Checkbox>
+                                        ))}
+                                    </Box>
+                                )}
                             </Field>
                         </VStack>
                     </DialogBody>
 
                     <DialogFooter gap={2}>
                         <DialogActionTrigger asChild>
-                            <Button variant="subtle" colorScheme="gray" disabled={isSubmitting}>
+                            <Button
+                                variant="subtle"
+                                colorScheme="gray"
+                                disabled={isSubmitting}
+                            >
                                 Cancel
                             </Button>
                         </DialogActionTrigger>

@@ -138,7 +138,7 @@ def read_user_me(current_user: CurrentUser) -> Any:
 @router.delete("/me", response_model=Message)
 def delete_user_me(session: SessionDep, current_user: CurrentUser) -> Any:
     """
-    Delete own user.
+    Delete own user, including uploaded images.
     """
     if current_user.is_superuser:
         raise HTTPException(

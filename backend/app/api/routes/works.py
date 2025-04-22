@@ -59,6 +59,8 @@ def read_works(
             .limit(page_size)
         )
         works = session.exec(statement).all()
+        for work in works:
+            print(work)
     else:
         raise HTTPException(status_code=400, detail="Not enough permissions")
 

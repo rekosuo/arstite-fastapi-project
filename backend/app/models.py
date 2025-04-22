@@ -54,7 +54,11 @@ class User(UserBase, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     hashed_password: str
     works: list["Work"] = Relationship(back_populates="owner", cascade_delete=True)
-    created_at: datetime = Field(default=datetime.now(tz=UTC), nullable=False)
+    created_at: datetime = Field(
+        nullable=False,
+        default_factory=lambda: datetime.now(tz=UTC),
+        sa_column_kwargs={"onupdate": lambda: datetime.now(tz=UTC)},
+    )
     updated_at: datetime = Field(
         default_factory=lambda: datetime.now(tz=UTC),
         sa_column_kwargs={"onupdate": lambda: datetime.now(tz=UTC)},
@@ -98,7 +102,11 @@ class Work(WorkBase, table=True):
     )
     owner: User = Relationship(back_populates="works")
     tags: list["Tag"] = Relationship(back_populates="works", link_model=WorkTagLink)
-    uploaded_at: datetime = Field(default=datetime.now(tz=UTC), nullable=False)
+    uploaded_at: datetime = Field(
+        nullable=False,
+        default_factory=lambda: datetime.now(tz=UTC),
+        sa_column_kwargs={"onupdate": lambda: datetime.now(tz=UTC)},
+    )
     updated_at: datetime = Field(
         default_factory=lambda: datetime.now(tz=UTC),
         sa_column_kwargs={"onupdate": lambda: datetime.now(tz=UTC)},
