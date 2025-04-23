@@ -109,6 +109,9 @@ def populate_sample_works(session: Session) -> None:
     for user in sample_users:
         for i in range(1, 11):  # Generate 10 works for each user
             title = f"sample{i}_{user.username}"
+            work_obj = session.exec(select(Work).where(Work.title == title)).first()
+            if work_obj:
+                continue
             description = f"Sample work {title} for {user.username}"
             ext = os.path.splitext(sample_image_path)[1]
             new_filename = f"{uuid.uuid4().hex}{ext}"
