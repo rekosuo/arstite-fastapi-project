@@ -3,7 +3,7 @@ import uuid
 from typing import Any
 
 import magic
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from PIL import Image as PILImage
 from sqlalchemy.orm import selectinload
 from sqlmodel import func, select
@@ -15,6 +15,7 @@ from app.models import (
     Message,
     PaginatedResponse,
     Tag,
+    User,
     Work,
     WorkCreate,
     WorkPublic,
@@ -166,6 +167,77 @@ def read_work(session: SessionDep, current_user: CurrentUser, id: uuid.UUID) -> 
     return work
 
 
+@router.get("/search/", response_model=PaginatedResponse[WorkPublic])
+def search_works(
+    session: SessionDep,
+    current_user: CurrentUser,
+    tags: list[str] | None = Query(
+        None, description="Filter by tag names", alias="tags"
+    ),
+    title: str | None = Query(None, description="Substring match on title"),
+    creator: str | None = Query(
+        None, description="Substring match on creator username"
+    ),
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+):
+    """
+    Search works by tags (OR), title substring, and/or creator username substring.
+    """
+    if current_user.is_superuser or current_user.is_approved:
+        # Base query with eager-loading
+        stmt = select(Work).options(
+            selectinload(Work.owner),
+            selectinload(Work.tags),
+        )
+
+        # Join to Tag if filtering by tags
+        if tags:
+            stmt = stmt.join(Work.tags).where(Tag.name.in_(tags))
+
+        # Join to User if filtering by creator
+        if creator:
+            stmt = stmt.join(Work.owner).where(User.username.ilike(f"%{creator}%"))
+
+        # Title filter
+        if title:
+            stmt = stmt.where(Work.title.ilike(f"%{title}%"))
+
+        # Count total distinct works matching filters
+        count_stmt = select(func.count(func.distinct(Work.id))).select_from(Work)
+        if tags:
+            count_stmt = count_stmt.join(Work.tags).where(Tag.name.in_(tags))
+        if creator:
+            count_stmt = count_stmt.join(Work.owner).where(
+                User.username.ilike(f"%{creator}%")
+            )
+        if title:
+            count_stmt = count_stmt.where(Work.title.ilike(f"%{title}%"))
+
+        total = session.exec(count_stmt).one()
+    else:
+        raise HTTPException(status_code=400, detail="Not enough permissions")
+
+    # Apply ordering, pagination
+    offset = (page - 1) * page_size
+    works = session.exec(
+        stmt.order_by(Work.uploaded_at.desc())
+        .offset(offset)
+        .limit(page_size)
+        .distinct()  # ensure uniqueness if joined
+    ).all()
+
+    if not works and page != 1:
+        raise HTTPException(status_code=404, detail="Page not found")
+
+    return PaginatedResponse[WorkPublic](
+        total=total,
+        page=page,
+        page_size=page_size,
+        items=works,
+    )
+
+
 @router.post("/upload", response_model=WorkPublic)
 async def upload_work(
     *,
@@ -261,7 +333,12 @@ def update_work(
     if not current_user.is_superuser and (work.owner_id != current_user.id):
         raise HTTPException(status_code=400, detail="Not enough permissions")
 
-    tags = session.exec(select(Tag).where(Tag.id.in_(work_in.tag_ids))).all()
+    for id in work_in.tag_ids:
+        print(id)
+    stmt = select(Tag).where(Tag.id.in_(work_in.tag_ids))
+    tags = session.exec(stmt).all()
+    for tag in tags:
+        print(tag)
     update_dict = work_in.model_dump(exclude_unset=True)
     work.sqlmodel_update(update_dict)
     work.tags = tags
