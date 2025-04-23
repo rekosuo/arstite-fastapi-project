@@ -56,6 +56,8 @@ import type {
   WorksUpdateWorkResponse,
   WorksDeleteWorkData,
   WorksDeleteWorkResponse,
+  WorksSearchWorksData,
+  WorksSearchWorksResponse,
   WorksUploadWorkData,
   WorksUploadWorkResponse,
 } from "./types.gen"
@@ -347,7 +349,7 @@ export class UsersService {
 
   /**
    * Delete User Me
-   * Delete own user.
+   * Delete own user, including uploaded images.
    * @returns Message Successful Response
    * @throws ApiError
    */
@@ -682,6 +684,37 @@ export class WorksService {
       url: "/api/v1/works/{id}",
       path: {
         id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Search Works
+   * Search works by tags (OR), title substring, and/or creator username substring.
+   * @param data The data for the request.
+   * @param data.tags Filter by tag names
+   * @param data.title Substring match on title
+   * @param data.creator Substring match on creator username
+   * @param data.page
+   * @param data.pageSize
+   * @returns PaginatedResponse_WorkPublic_ Successful Response
+   * @throws ApiError
+   */
+  public static searchWorks(
+    data: WorksSearchWorksData = {},
+  ): CancelablePromise<WorksSearchWorksResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/works/search/",
+      query: {
+        tags: data.tags,
+        title: data.title,
+        creator: data.creator,
+        page: data.page,
+        page_size: data.pageSize,
       },
       errors: {
         422: "Validation Error",

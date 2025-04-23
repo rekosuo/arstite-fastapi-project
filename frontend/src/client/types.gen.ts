@@ -300,6 +300,25 @@ export type WorksDeleteWorkData = {
 
 export type WorksDeleteWorkResponse = Message
 
+export type WorksSearchWorksData = {
+  /**
+   * Substring match on creator username
+   */
+  creator?: string | null
+  page?: number
+  pageSize?: number
+  /**
+   * Filter by tag names
+   */
+  tags?: Array<string> | null
+  /**
+   * Substring match on title
+   */
+  title?: string | null
+}
+
+export type WorksSearchWorksResponse = PaginatedResponse_WorkPublic_
+
 export type WorksUploadWorkData = {
   description?: string | null
   formData: Body_works_upload_work

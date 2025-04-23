@@ -125,7 +125,7 @@ class WorkCreate(WorkBase):
 
 class Tag(SQLModel, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
-    name: str
+    name: str = Field(unique=True)
     works: list["Work"] = Relationship(back_populates="tags", link_model=WorkTagLink)
 
 
