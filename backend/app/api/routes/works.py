@@ -5,6 +5,7 @@ from typing import Any
 import magic
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from PIL import Image as PILImage
+from sqlalchemy import distinct
 from sqlalchemy.orm import selectinload
 from sqlmodel import func, select
 
@@ -185,6 +186,9 @@ def search_works(
     Search works by tags (OR), title substring, and/or creator username substring.
     """
     if current_user.is_superuser or current_user.is_approved:
+        # Base count stmt, number of all works
+        count_stmt = select(func.count(distinct(Work.id))).select_from(Work)
+
         # Base query with eager-loading
         stmt = select(Work).options(
             selectinload(Work.owner),
@@ -192,8 +196,20 @@ def search_works(
         )
 
         # Join to Tag if filtering by tags
+        # Works must have every supplied tag
         if tags:
-            stmt = stmt.join(Work.tags).where(Tag.name.in_(tags))
+            stmt = (
+                stmt.join(Work.tags)
+                .where(
+                    Tag.name.in_(tags)
+                )  # Select all works that have at least one of the tags
+                .group_by(
+                    Work.id
+                )  # Group rows based on Work.id and generate aggregate count (of tags)
+                .having(
+                    func.count(distinct(Tag.name)) == len(tags)
+                )  # Work's amount of tags must match the amount of supplied tags
+            )
 
         # Join to User if filtering by creator
         if creator:
@@ -204,9 +220,12 @@ def search_works(
             stmt = stmt.where(Work.title.ilike(f"%{title}%"))
 
         # Count total distinct works matching filters
-        count_stmt = select(func.count(func.distinct(Work.id))).select_from(Work)
         if tags:
-            count_stmt = count_stmt.join(Work.tags).where(Tag.name.in_(tags))
+            count_stmt = (
+                count_stmt.join(Work.tags)
+                .where(Tag.name.in_(tags))
+                .having(func.count(distinct(Tag.name)) == len(tags))
+            )
         if creator:
             count_stmt = count_stmt.join(Work.owner).where(
                 User.username.ilike(f"%{creator}%")

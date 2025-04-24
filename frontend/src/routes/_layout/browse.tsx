@@ -1,20 +1,27 @@
 import {
     Box,
+    chakra,
     Container,
     EmptyState,
     Flex,
     Grid,
     Heading,
     Image,
+    Input,
     Text,
+    Button,
 } from "@chakra-ui/react"
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
 import { FiSearch } from "react-icons/fi"
 import { z } from "zod"
+import { useState } from "react"
+
+const ChakraSelect = chakra("select")
 
 import {
     type PaginatedResponse_WorkPublic_,
+    type WorksSearchWorksData,
     WorksService,
 } from "@/client"
 import PendingItems from "@/components/Pending/PendingItems"
@@ -25,18 +32,56 @@ import {
     PaginationRoot,
 } from "@/components/ui/pagination"
 
-const STATIC_BASE_URL = import.meta.env.VITE_STATIC_BASE_URL;
+const STATIC_BASE_URL = import.meta.env.VITE_STATIC_BASE_URL as string
 
+// 1) Extend search schema
 const itemsSearchSchema = z.object({
-    page: z.number().catch(1),
+    page: z.coerce.number().catch(1),
+    searchType: z
+        .enum(["title", "creator", "tags"])
+        .optional()
+        .default("title"),
+    searchTerm: z.string().optional().default(""),
 })
 
 const PER_PAGE = 20
 
-function getItemsQueryOptions({ page }: { page: number }) {
+// 2) Build query options based on search params
+function getItemsQueryOptions({
+    page,
+    searchType,
+    searchTerm,
+}: {
+    page: number
+    searchType: "title" | "creator" | "tags"
+    searchTerm: string
+}) {
+    const baseRead = () => WorksService.readWorks({ page, pageSize: PER_PAGE })
+
+    if (!searchTerm) {
+        return {
+            queryFn: baseRead,
+            queryKey: ["items", { page }],
+        }
+    }
+
+    const filters: WorksSearchWorksData = {
+        page,
+        pageSize: PER_PAGE,
+    }
+    if (searchType === "title") {
+        filters.title = searchTerm
+    } else if (searchType === "creator") {
+        filters.creator = searchTerm
+    } else if (searchType === "tags") {
+        // Split comma-separated tags and trim whitespace
+        const tagArray = searchTerm.split(",").map(tag => tag.trim()).filter(Boolean)
+        filters.tags = tagArray
+    }
+
     return {
-        queryFn: () => WorksService.readWorks({ page, pageSize: PER_PAGE }),
-        queryKey: ["items", { page }],
+        queryFn: () => WorksService.searchWorks(filters),
+        queryKey: ["items", { page, searchType, searchTerm }],
     }
 }
 
@@ -47,49 +92,155 @@ export const Route = createFileRoute("/_layout/browse")({
 
 function BrowseWorksTable() {
     const navigate = useNavigate({ from: Route.fullPath })
-    const { page } = Route.useSearch()
+    const { page, searchType, searchTerm } = Route.useSearch()
 
-    const { data, isLoading, isPlaceholderData } =
-        useQuery<PaginatedResponse_WorkPublic_>({
-            ...getItemsQueryOptions({ page }),
-            placeholderData: (prevData) => prevData,
-        })
+    const { data, isLoading, isPlaceholderData } = useQuery<
+        PaginatedResponse_WorkPublic_
+    >({
+        ...getItemsQueryOptions({ page, searchType, searchTerm }),
+        placeholderData: (prev) => prev,
+    })
 
-    const setPage = (page: number) =>
+    const setPage = (newPage: number) =>
         navigate({
-            search: (prev: { [key: string]: string }) => ({ ...prev, page }),
+            search: (prev: Record<string, string>) => ({
+                ...prev,
+                page: String(newPage),
+            }),
         })
+
+    // 3) Render search bar
+    const [inputValue, setInputValue] = useState(searchTerm)
+
+    const onSearchTypeChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+        navigate({
+            search: (prev: Record<string, string>) => ({
+                ...prev,
+                searchType: e.target.value,
+                searchTerm: "",
+                page: "1",
+            }),
+        })
+        setInputValue("")
+    }
+
+    const onSearchTermChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        setInputValue(e.target.value)
+    }
+
+    const handleSearch = () => {
+        navigate({
+            search: (prev: Record<string, string>) => ({
+                ...prev,
+                searchTerm: inputValue,
+                page: "1",
+            }),
+        })
+    }
+
+    const handleKeyDown = (e: React.KeyboardEvent) => {
+        if (e.key === "Enter") {
+            handleSearch()
+        }
+    }
+
+    const getPlaceholderText = () => {
+        if (searchType === "tags") {
+            return "Search by tags (comma-separated)..."
+        }
+        return `Search by ${searchType}...`
+    }
+
+    const SearchBar = () => (
+        <Flex gap={2} mb={4} align="center">
+            <ChakraSelect
+                w="160px"
+                value={searchType}
+                onChange={onSearchTypeChange}
+                border="1px solid"
+                borderColor="gray.200"
+                borderRadius="md"
+                p={2}
+            >
+                <option value="title">Work Name</option>
+                <option value="creator">Creator</option>
+                <option value="tags">Tags</option>
+            </ChakraSelect>
+            <Input
+                placeholder={getPlaceholderText()}
+                value={inputValue}
+                onChange={onSearchTermChange}
+                onKeyDown={handleKeyDown}
+            />
+            <Button
+                onClick={handleSearch}
+            >
+                Search
+            </Button>
+        </Flex>
+    )
+
 
     const works = data?.items ?? []
     const count = data?.total ?? 0
 
     if (isLoading) {
-        return <PendingItems />
+        return (
+            <>
+                <SearchBar />
+                <PendingItems />
+            </>
+        )
     }
 
     if (works.length === 0) {
         return (
-            <EmptyState.Root>
-                <EmptyState.Content>
-                    <EmptyState.Indicator>
-                        <FiSearch />
-                    </EmptyState.Indicator>
-                    <Text>No works have been uploaded yet. Check back later.</Text>
-                </EmptyState.Content>
-            </EmptyState.Root>
+            <>
+                <SearchBar />
+                <EmptyState.Root>
+                    <EmptyState.Content>
+                        <EmptyState.Indicator>
+                            <FiSearch />
+                        </EmptyState.Indicator>
+                        <Text>No works found.</Text>
+                    </EmptyState.Content>
+                </EmptyState.Root>
+            </>
         )
     }
 
-    // Function to handle clicking on a thumbnail.
-    const handleClick = (id: string) => {
-        // Navigate to the new route; we pass the work id as a search parameter.
-        navigate({
-            to: `/work`, search: { id }
-        })
-    }
+    const handleClick = (id: string) =>
+        navigate({ to: "/work", search: { id } })
 
     return (
         <>
+            <Flex gap={2} mb={4} align="center">
+                <ChakraSelect
+                    w="160px"
+                    value={searchType}
+                    onChange={onSearchTypeChange}
+                    border="1px solid"
+                    borderColor="gray.200"
+                    borderRadius="md"
+                    p={2}
+                >
+                    <option value="title">Work Name</option>
+                    <option value="creator">Creator</option>
+                    <option value="tags">Tags</option>
+                </ChakraSelect>
+                <Input
+                    placeholder={getPlaceholderText()}
+                    value={inputValue}
+                    onChange={onSearchTermChange}
+                    onKeyDown={handleKeyDown}
+                />
+                <Button
+                    onClick={handleSearch}
+                >
+                    Search
+                </Button>
+            </Flex>
+
             <Grid
                 templateColumns={{
                     base: "repeat(1, 1fr)",
@@ -98,7 +249,6 @@ function BrowseWorksTable() {
                     lg: "repeat(4, 1fr)",
                 }}
                 gap={6}
-                mt={6}
             >
                 {works.map((work) => (
                     <Box
@@ -113,17 +263,17 @@ function BrowseWorksTable() {
                         onClick={() => handleClick(work.id)}
                     >
                         <Image
-                            src={`${STATIC_BASE_URL}/${work.thumbnail_url || "placeholder.png"}`}
+                            src={`${STATIC_BASE_URL}/${work.thumbnail_url ?? "placeholder.png"}`}
                             alt={work.title ?? "work"}
                             objectFit="cover"
                             w="full"
                             aspectRatio={1}
                             borderRadius="md"
                         />
-                        <Text fontWeight="bold" truncate>
+                        <Text fontWeight="bold" maxLines={1}>
                             {work.title || "Untitled"}
                         </Text>
-                        <Text fontSize="sm" color="gray.400" truncate>
+                        <Text fontSize="sm" color="gray.400" maxLines={1}>
                             {work.owner?.username || "Unknown"}
                         </Text>
                     </Box>
@@ -134,7 +284,7 @@ function BrowseWorksTable() {
                 <PaginationRoot
                     count={count}
                     pageSize={PER_PAGE}
-                    onPageChange={({ page }) => setPage(page)}
+                    onPageChange={({ page: newPage }) => setPage(newPage)}
                 >
                     <Flex>
                         <PaginationPrevTrigger />
