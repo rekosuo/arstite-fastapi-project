@@ -198,10 +198,11 @@ def search_works(
         # Join to Tag if filtering by tags
         # Works must have every supplied tag
         if tags:
+            lower_tags = [t.lower() for t in tags]
             stmt = (
                 stmt.join(Work.tags)
                 .where(
-                    Tag.name.in_(tags)
+                    func.lower(Tag.name).in_(lower_tags)
                 )  # Select all works that have at least one of the tags
                 .group_by(
                     Work.id
@@ -221,11 +222,8 @@ def search_works(
 
         # Count total distinct works matching filters
         if tags:
-            count_stmt = (
-                count_stmt.join(Work.tags)
-                .where(Tag.name.in_(tags))
-                .having(func.count(distinct(Tag.name)) == len(tags))
-            )
+            subq = stmt.subquery()
+            count_stmt = select(func.count()).select_from(subq)
         if creator:
             count_stmt = count_stmt.join(Work.owner).where(
                 User.username.ilike(f"%{creator}%")

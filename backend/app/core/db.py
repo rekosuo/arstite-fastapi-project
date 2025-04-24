@@ -1,4 +1,5 @@
 import os
+import random
 import shutil
 import uuid
 
@@ -62,6 +63,17 @@ def init_db(session: Session) -> None:
             username="unapproved",
         )
         user = crud.create_user(session=session, user_create=user_in)
+
+
+def populate_sample_tags(session: Session) -> None:
+    all_tag_names = ["Hogarth", "Chad", "Loomis", "Meme", "Dynamic"]
+    for tag_name in all_tag_names:
+        tag_obj = session.exec(select(Tag).where(Tag.name == tag_name)).first()
+        if tag_obj:
+            continue
+        tag = Tag(name=tag_name)
+        session.add(tag)
+    session.commit()
 
 
 def populate_sample_works(session: Session) -> None:
@@ -137,6 +149,13 @@ def populate_sample_works(session: Session) -> None:
                 print(f"Error creating thumbnail for {user.email} work {title}: {e}")
                 continue
 
+            all_tag_names = ["Hogarth", "Chad", "Loomis", "Meme", "Dynamic"]
+            tag_names = random.sample(all_tag_names, 3)
+            tags: list[Tag] = []
+            for tag_name in tag_names:
+                tag_obj = session.exec(select(Tag).where(Tag.name == tag_name)).first()
+                tags.append(tag_obj)
+
             file_url = f"uploads/{new_filename}"
             new_work = Work(
                 title=title,
@@ -144,6 +163,7 @@ def populate_sample_works(session: Session) -> None:
                 url=file_url,
                 thumbnail_url=thumbnail_file_path,
                 owner_id=user.id,
+                tags=tags,
             )
             session.add(new_work)
 

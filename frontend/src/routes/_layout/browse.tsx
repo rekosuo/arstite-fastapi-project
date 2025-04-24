@@ -15,7 +15,7 @@ import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
 import { FiSearch } from "react-icons/fi"
 import { z } from "zod"
-import { useState } from "react"
+import { useState, useRef, useEffect } from "react"
 
 const ChakraSelect = chakra("select")
 
@@ -93,6 +93,8 @@ export const Route = createFileRoute("/_layout/browse")({
 function BrowseWorksTable() {
     const navigate = useNavigate({ from: Route.fullPath })
     const { page, searchType, searchTerm } = Route.useSearch()
+    const [inputValue, setInputValue] = useState(searchTerm)
+    const inputRef = useRef(null);
 
     const { data, isLoading, isPlaceholderData } = useQuery<
         PaginatedResponse_WorkPublic_
@@ -100,6 +102,11 @@ function BrowseWorksTable() {
         ...getItemsQueryOptions({ page, searchType, searchTerm }),
         placeholderData: (prev) => prev,
     })
+
+    // Update local input value when URL search term changes
+    useEffect(() => {
+        setInputValue(searchTerm);
+    }, [searchTerm])
 
     const setPage = (newPage: number) =>
         navigate({
@@ -109,8 +116,6 @@ function BrowseWorksTable() {
             }),
         })
 
-    // 3) Render search bar
-    const [inputValue, setInputValue] = useState(searchTerm)
 
     const onSearchTypeChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
         navigate({
@@ -151,7 +156,7 @@ function BrowseWorksTable() {
         return `Search by ${searchType}...`
     }
 
-    const SearchBar = () => (
+    const SearchBarJSX = (
         <Flex gap={2} mb={4} align="center">
             <ChakraSelect
                 w="160px"
@@ -167,6 +172,7 @@ function BrowseWorksTable() {
                 <option value="tags">Tags</option>
             </ChakraSelect>
             <Input
+                ref={inputRef}
                 placeholder={getPlaceholderText()}
                 value={inputValue}
                 onChange={onSearchTermChange}
@@ -187,7 +193,7 @@ function BrowseWorksTable() {
     if (isLoading) {
         return (
             <>
-                <SearchBar />
+                {SearchBarJSX}
                 <PendingItems />
             </>
         )
@@ -196,7 +202,7 @@ function BrowseWorksTable() {
     if (works.length === 0) {
         return (
             <>
-                <SearchBar />
+                {SearchBarJSX}
                 <EmptyState.Root>
                     <EmptyState.Content>
                         <EmptyState.Indicator>
