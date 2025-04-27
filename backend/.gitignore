@@ -6,5 +6,7 @@ app.egg-info
 htmlcov
 .cache
 .venv
-uploads/*
+uploads/*.png
+uploads/thumbnails/*.png
 !sample.png
+!thumb_sample.png

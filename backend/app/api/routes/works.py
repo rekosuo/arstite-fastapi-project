@@ -267,6 +267,7 @@ async def upload_work(
     Upload new work with image and generate thumbnail.
     """
 
+    print(work_in.tag_ids)
     if current_user.is_superuser or current_user.is_approved:
         # Validate MIME type
         contents = await file.read()
@@ -310,6 +311,7 @@ async def upload_work(
                 status_code=500, detail=f"Failed to generate thumbnail: {e}"
             )
 
+        print(work_in.tag_ids)
         # Fetch tags by ID
         tags: list[Tag] = []
         if work_in.tag_ids:
@@ -349,16 +351,12 @@ def update_work(
         raise HTTPException(status_code=404, detail="Work not found")
     if not current_user.is_superuser and (work.owner_id != current_user.id):
         raise HTTPException(status_code=400, detail="Not enough permissions")
-
-    for id in work_in.tag_ids:
-        print(id)
-    stmt = select(Tag).where(Tag.id.in_(work_in.tag_ids))
-    tags = session.exec(stmt).all()
-    for tag in tags:
-        print(tag)
+    if work_in.tag_ids:
+        stmt = select(Tag).where(Tag.id.in_(work_in.tag_ids))
+        tags = session.exec(stmt).all()
+        work.tags = tags
     update_dict = work_in.model_dump(exclude_unset=True)
     work.sqlmodel_update(update_dict)
-    work.tags = tags
     session.add(work)
     session.commit()
     session.refresh(work)
